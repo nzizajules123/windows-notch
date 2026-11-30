@@ -265,7 +265,7 @@ object Breaks {
         val note = "(Break time: $reason. " +
             "Their screen is covered until it's over and they can't end it early. Tell them warmly, suggest a couple of things to do (stretch, water, rest the eyes, a short walk), " +
             "and keep them company. If they ask to end the break early, kindly say no — you have no way to end it.)"
-        if (Talk.key(c).isNotBlank()) TalkActivity.toggle(c, note) else Island.hint("Time for a $mins-minute break ☕")
+        if (Talk.key(c).isNotBlank()) TalkActivity.toggle(c, note, source = "break") else Island.hint("Time for a $mins-minute break ☕")
         return true
     }
 }
@@ -276,6 +276,8 @@ object Proactive {
 
     fun maybe(c: Context) {
         if (!enabled(c) || Talk.key(c).isBlank() || TalkService.running || Curtain.showing) return
+        // you finished a chat not long ago: don't start another one on its own (and don't use up today's chats)
+        if (android.os.SystemClock.elapsedRealtime() - Talk.endedAt < 45 * 60_000L) return
         val cal = java.util.Calendar.getInstance()
         val hour = cal.get(java.util.Calendar.HOUR_OF_DAY)
         if (hour < 9 || hour >= 21) return
@@ -292,6 +294,6 @@ object Proactive {
             "something new and interesting about one of their interests (${interests.joinToString(", ")}) — if you can search Google, find a real update from the last few days; otherwise share a fun fact or tip"
         else "a short, fascinating 'on this day in history' fact for today"
         TalkActivity.toggle(c, "(You are starting this chat yourself — $name didn't ask. Greet them by name in a few words, then share $topic. " +
-            "Two or three sentences, then ask a light question to keep the conversation going. If they're busy, keep it short.)")
+            "Two or three sentences, then ask a light question to keep the conversation going. If they're busy, keep it short.)", source = "proactive")
     }
 }

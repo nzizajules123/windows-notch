@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
                 setClaps = ::toggleClaps,
                 geminiKey = Talk.key(this),
                 saveKey = { Talk.setKey(this, it) },
-                startTalk = { TalkActivity.toggle(this) },
+                startTalk = { TalkActivity.toggle(this, source = "setup") },
                 install = { Updates.install(this) },
                 checkUpdates = { Updates.check(this, force = true) },
             )

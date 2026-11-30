@@ -993,6 +993,8 @@ public partial class NotchWindow : Window
             // the recognizer also hears the conversation (and its goodbye) and reports a moment late:
             // a phrase that began before the chat had ended was part of that chat, not a new call
             if (spokenAt < _talkEndedAt.AddSeconds(2)) { App.Log("wake word: ignored (said while the last chat was ending)"); return; }
+            // you just switched it off: give it a rest, so a stray "hello" doesn't switch it straight back on
+            if (TalkEndedWithin(TimeSpan.FromSeconds(30))) { App.Log("wake word: ignored (a chat ended less than 30 s ago)"); return; }
             Eyes.Jump(1.2);
             Eyes.Express(EyeMood.Happy, 1200);
             ToggleLiveTalk("wake word");
@@ -3845,6 +3847,7 @@ public partial class NotchWindow : Window
         new { name = "open_path", description = "Open a file (in its normal app) or a folder (in File Explorer), e.g. something you saved earlier.",
               parameters = new { type = "OBJECT", properties = new { path = Str("The full path, or a folder name like Desktop or Documents") }, required = new[] { "path" } } },
         new { name = "forget_memory", description = "Forget all earlier conversations the notch remembers. Only when the user asks to forget or clear the memory." },
+        new { name = "end_chat", description = "End this voice chat and stop listening. Call it as soon as the user says goodbye, 'stop', 'stop listening', 'switch off', 'turn off', 'that's all', 'go to sleep' or similar; say a very short goodbye. It stays off until they start it again." },
     };
 
     /// <summary>Closes open windows whose app name (or, failing that, window title) matches; like clicking their X.</summary>
@@ -4107,6 +4110,9 @@ public partial class NotchWindow : Window
             case "forget_memory":
                 _memory.Clear();
                 return ("Forgot all earlier conversations.", false);
+            case "end_chat":
+                _talkEndedAt = DateTime.UtcNow;   // the rest period starts now, so nothing switches it back on
+                return ("The chat ends after your goodbye.", true);
             case "lock_pc":
                 _talk.Stop("locking");
                 Collapse();
@@ -4214,6 +4220,7 @@ public partial class NotchWindow : Window
                "For bigger jobs, chain several tools yourself (e.g. open Notepad, then type the text, then press ctrl+s). " +
                "Ask first before anything that can't be undone (emptying the Recycle Bin, force-closing an app with unsaved work, installing an app); everything else, just do it. " +
                "If a tool says something wasn't found, tell the user kindly and suggest what to try. " +
+               "When the user wants to stop talking (goodbye, stop, stop listening, switch off, turn off, that's all), call end_chat right away and say a one-line goodbye; never keep the chat going after that. " +
                "Music may be playing quietly in the background while you talk: ignore song lyrics and only answer when the user speaks to you. " +
                $"It is {now:dddd d MMMM yyyy, HH:mm}.{media}{battery}" +
                "\n\nYou remember things long-term to help the user stay on track: when they mention a goal, plan, project, deadline, decision or something you agreed to do, save it with remember_note; remove notes that are done with forget_note. " +

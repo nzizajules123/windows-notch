@@ -33,7 +33,9 @@ public sealed class WakeWord : IDisposable
             _engine.SetInputToDefaultAudioDevice();
             _engine.SpeechRecognized += (_, e) =>
             {
-                var need = Strict?.Invoke() == true ? 0.88 : 0.72;
+                // a tiny grammar makes the recognizer force-fit any speech (TV, music, the chat itself) onto
+                // "hello Notch": only a clear, confident "Hey <name>" counts
+                var need = Strict?.Invoke() == true ? 0.93 : 0.85;
                 if (e.Result.Confidence < need || DateTime.UtcNow < _cooldown) return;
                 _cooldown = DateTime.UtcNow.AddSeconds(4);
                 App.Log($"wake word: \"{e.Result.Text}\" ({e.Result.Confidence:0.00})");

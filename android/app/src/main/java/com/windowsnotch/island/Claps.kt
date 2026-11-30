@@ -227,7 +227,7 @@ class ClapService : Service() {
 
     private fun onSequence(n: Int, span: Int) {
         if (n !in 2..4 || blocker() != null) return
-        if (n == 4) { cooldownUntil = SystemClock.elapsedRealtime() + 4000; TalkActivity.toggle(this); return }
+        if (n == 4) { cooldownUntil = SystemClock.elapsedRealtime() + 4000; TalkActivity.toggle(this, source = "claps"); return }
         val island = IslandService.instance
         if (island == null) { Island.hint("Turn on the island to use claps"); return }
         cooldownUntil = SystemClock.elapsedRealtime() + 4000

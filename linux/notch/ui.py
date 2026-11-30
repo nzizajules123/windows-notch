@@ -1615,7 +1615,8 @@ class Island(Gtk.Window):
                 "You look after the user's health with computer breaks: you can tell them when the next break is, start one, or change the schedule. "
                 "During a break you keep them company; you can never end a break early, so if they ask, kindly say no and encourage them. "
                 "If a tool says something wasn't found, tell the user kindly and suggest what to try. You can't restart or shut down the PC. "
-                "When the user says goodbye or asks you to stop listening, say a short goodbye. "
+                "When the user wants to stop talking (goodbye, stop, stop listening, switch off, turn off, that's all), call end_chat right away and say a "
+                "one-line goodbye; never keep the chat going after that. "
                 "Music may be playing quietly in the background while you talk: ignore song lyrics and only answer when the user speaks to you. "
                 f"It is {now:%A %-d %B %Y, %H:%M}.{media}" + (f" The battery is at {pct}%{' and charging' if charging else ''}." if has else "")
                 + "\n\nYou remember things long-term to help the user stay on track: when they mention a goal, plan, project, deadline, decision or something "
@@ -1723,6 +1724,9 @@ class Island(Gtk.Window):
             self.todos.add(t, due)
             self._refresh_todos()
             return (f"Added \"{t}\" with a reminder at {due:%A %H:%M}." if due else f"Added \"{t}\"."), False
+        if name == "end_chat":
+            self.talk_ended_at = time.monotonic()      # the rest period starts now
+            return "The chat ends after your goodbye.", True
         if name == "lock_pc":
             GLib.timeout_add(1200, lambda: (system.lock_screen(), False)[1])
             return "Locking the PC now.", True
@@ -2085,6 +2089,7 @@ TOOLS = [
     _fn("forget_note", "Remove a saved note that is done or no longer true (or 'all').", ["match"], match=_s("Words from the note, or 'all'")),
     _fn("search_memory", "Search your older conversations with the user.", ["query"], query=_s("What to look for")),
     _fn("forget_memory", "Forget all earlier conversations and notes. Only when the user asks."),
+    _fn("end_chat", "End this voice chat and stop listening. Call it as soon as the user says goodbye, 'stop', 'stop listening', 'switch off', 'turn off', 'that's all' or similar; say a very short goodbye. It stays off until they start it again."),
     _fn("break_status", "How long until the next computer break, or how much of the current one is left."),
     _fn("take_break_now", "Start a computer break now, as long as the user wants; it can't be cancelled. Only when the user asks.", minutes={"type": "INTEGER", "description": "1-120"}),
     _fn("schedule_break", "Plan a break for later at a time the user chooses; once planned it can't be cancelled.", ["minutes"],

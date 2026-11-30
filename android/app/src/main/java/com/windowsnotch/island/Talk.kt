@@ -73,10 +73,31 @@ class TalkActivity : Activity() {
     }
 
     companion object {
-        /** Toggle the live chat (from the island's mic button, 4 claps or the setup screen). */
-        /** [opening]: what the notch should start with (a due to-do, a break, news…) instead of a greeting. */
-        fun toggle(ctx: Context, opening: String? = null) {
+        /**
+         * Toggle the live chat. [opening]: what the notch should start with (a due to-do, a break, news…) instead of a
+         * greeting. [source]: who asked — "button", "claps", "setup" (you) or "reminder", "proactive", "break" (the notch).
+         * Once you switch it off it stays off: nothing starts it again straight away (a double tap, the end of the chat
+         * heard as claps, a reminder, the notch's own chats).
+         */
+        fun toggle(ctx: Context, opening: String? = null, source: String = "button") {
+            if (!TalkService.running) {
+                val since = SystemClock.elapsedRealtime() - Talk.endedAt
+                val wait = when (source) {
+                    "break" -> 0L                       // the break chat is meant to start
+                    "claps" -> 8_000L
+                    "reminder" -> 120_000L
+                    "proactive" -> 45 * 60_000L
+                    else -> 2_000L                      // a double tap right after stopping
+                }
+                if (since < wait) {
+                    android.util.Log.i("NotchTalk", "start ignored ($source): the last chat ended ${since / 1000} s ago")
+                    return
+                }
+            } else if (opening == null) {
+                Talk.endedAt = SystemClock.elapsedRealtime()   // you're switching it off
+            }
             if (Talk.key(ctx).isBlank()) {
+                if (source !in setOf("button", "claps", "setup")) return
                 Island.hint("Add a Gemini key in the Notch Island app first 🔑")
                 ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 return
@@ -89,6 +110,9 @@ class TalkActivity : Activity() {
 /** Settings + the memory of earlier chats (kept in this app's private storage only). */
 object Talk {
     private const val PREFS = "island"
+
+    /** When the last chat ended (elapsedRealtime): nothing automatic may switch it straight back on. */
+    @Volatile var endedAt = -10 * 3_600_000L
     fun key(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("gemini_key", "") ?: ""
     fun setKey(c: Context, k: String) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("gemini_key", k.trim()).apply()
     fun voiceName(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("gemini_voice", "Kore") ?: "Kore"
@@ -255,6 +279,7 @@ class TalkService : Service() {
     }
 
     override fun onDestroy() {
+        Talk.endedAt = SystemClock.elapsedRealtime()
         stop = true
         running = false
         instance = null
@@ -512,6 +537,7 @@ class TalkService : Service() {
             "(Wi-Fi, Bluetooth, mobile data, display, battery…), going back, recent apps, notifications, quick settings, screenshots, the power menu, " +
             "alarms and timers in the clock app, opening the dialer with a number, and checking the phone's health (battery, memory, storage). " +
             "When the user asks, call the tool straight away, then say in a few words what you did. " +
+            "When the user wants to stop talking (goodbye, stop, stop listening, switch off, turn off, that's all), call end_chat right away and say a one-line goodbye; never keep the chat going after that. " +
             "Android doesn't let you close other apps; offer to go to the home screen instead. You can't restart or turn off the phone. " +
             "Music may be playing quietly in the background: ignore song lyrics and only answer when the user speaks to you. " +
             "It is $now. The battery is at ${Island.battery}%${if (Island.charging) " and charging" else ""}.$media" +
@@ -581,6 +607,7 @@ class TalkService : Service() {
             "every_minutes" to JSONObject().put("type", "INTEGER").put("description", "Minutes of phone use between breaks (30-240)"),
             "break_minutes" to JSONObject().put("type", "INTEGER").put("description", "Length of each break (1-30)")))
         .put(fn("forget_memory", "Forget the earlier conversations the notch remembers. Only when the user asks."))
+        .put(fn("end_chat", "End this voice chat and stop listening. Call it as soon as the user says goodbye, 'stop', 'stop listening', 'switch off', 'turn off', 'that's all' or similar; say a very short goodbye. It stays off until they start it again."))
         .also { arr -> PhoneControl.tools().forEach { arr.put(it) } }
 
     private fun runTools(calls: JSONArray) {
@@ -666,6 +693,16 @@ class TalkService : Service() {
                 else "Locking needs the island turned on (Android 9 or newer)."
             }
             "forget_memory" -> { Talk.forget(this); "Forgot all earlier conversations." }
+            "end_chat" -> {
+                Talk.endedAt = SystemClock.elapsedRealtime()   // the rest period starts now
+                // let the goodbye play, then hang up
+                fun hangUpWhenQuiet() {
+                    if (SystemClock.elapsedRealtime() < speakingUntil || outQueue.isNotEmpty()) main.postDelayed({ hangUpWhenQuiet() }, 250)
+                    else stopSelf()
+                }
+                main.postDelayed({ hangUpWhenQuiet() }, 1500)
+                "The chat ends after your goodbye."
+            }
             "remember_profile" -> {
                 fun list(n: String) = a.optJSONArray(n)?.let { arr -> (0 until arr.length()).map { arr.optString(it) } } ?: emptyList()
                 val r = Talk.saveProfile(this, a.optString("user_name").ifBlank { null }, a.optString("assistant_name").ifBlank { null }, list("add_interests"), list("remove_interests"))

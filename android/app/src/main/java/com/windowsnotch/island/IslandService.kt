@@ -117,7 +117,7 @@ class IslandService : AccessibilityService() {
         val kg = getSystemService(android.app.KeyguardManager::class.java)
         if (!pm.isInteractive || kg.isKeyguardLocked) return   // quiet while the phone is locked
         val note = "(Reminder from the user's to-do list: \"${t.text}\" is due now. Tell them about it in a friendly way and give two or three short, practical ideas or first steps. Then ask if they'd like help with it.)"
-        android.os.Handler(mainLooper).postDelayed({ TalkActivity.toggle(this, note) }, 2500)
+        android.os.Handler(mainLooper).postDelayed({ TalkActivity.toggle(this, note, source = "reminder") }, 2500)
     }
 
     /**
