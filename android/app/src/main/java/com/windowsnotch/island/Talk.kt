@@ -538,6 +538,9 @@ class TalkService : Service() {
             "alarms and timers in the clock app, opening the dialer with a number, and checking the phone's health (battery, memory, storage). " +
             "When the user asks, call the tool straight away, then say in a few words what you did. " +
             "When the user wants to stop talking (goodbye, stop, stop listening, switch off, turn off, that's all), call end_chat right away and say a one-line goodbye; never keep the chat going after that. " +
+            "You chat with people for the user (WhatsApp, Instagram, Telegram…): 'tell Mama I'm on my way', 'reply to Ana: see you at 8', 'what did Bro say?'. " +
+            "They give people nicknames — save them with remember_contact when they explain who someone is. Write messages in the user's own voice. " +
+            "Never send a message without reading it back word for word and getting a yes (send_message enforces this). " +
             "Android doesn't let you close other apps; offer to go to the home screen instead. You can't restart or turn off the phone. " +
             "Music may be playing quietly in the background: ignore song lyrics and only answer when the user speaks to you. " +
             "It is $now. The battery is at ${Island.battery}%${if (Island.charging) " and charging" else ""}.$media" +
@@ -608,7 +611,7 @@ class TalkService : Service() {
             "break_minutes" to JSONObject().put("type", "INTEGER").put("description", "Length of each break (1-30)")))
         .put(fn("forget_memory", "Forget the earlier conversations the notch remembers. Only when the user asks."))
         .put(fn("end_chat", "End this voice chat and stop listening. Call it as soon as the user says goodbye, 'stop', 'stop listening', 'switch off', 'turn off', 'that's all' or similar; say a very short goodbye. It stays off until they start it again."))
-        .also { arr -> PhoneControl.tools().forEach { arr.put(it) } }
+        .also { arr -> PhoneControl.tools().forEach { arr.put(it) }; ChatAI.tools().forEach { arr.put(it) } }
 
     private fun runTools(calls: JSONArray) {
         main.post {
@@ -755,7 +758,7 @@ class TalkService : Service() {
                     length = if (a.has("break_minutes")) a.optInt("break_minutes") else null)
                 if (Breaks.enabled(this)) "Breaks are on: ${Breaks.lengthMin(this)} minutes after every ${Breaks.everyMin(this)} minutes of use." else "Breaks are off."
             }
-            else -> PhoneControl.act(this, name, a) ?: "Unknown action."
+            else -> ChatAI.act(this, name, a) ?: PhoneControl.act(this, name, a) ?: "Unknown action."
         }
     }
 }

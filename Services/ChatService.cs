@@ -34,6 +34,8 @@ public sealed class ChatThread : INotifyPropertyChanged
     public string App { get; init; } = "";
     public string Title { get; init; } = "";
     public ImageSource? Icon { get; set; }
+    /// <summary>Instagram-scoped ID when this chat came through the official Instagram API (replies go back through it).</summary>
+    public string? IgId { get; set; }
     public ObservableCollection<ChatMessage> Messages { get; } = new();
 
     // live inline-reply target (only valid while the toast is on screen)
@@ -102,6 +104,42 @@ public sealed class ChatService
         thread.Touch();
         while (Threads.Count > 25) Threads.RemoveAt(Threads.Count - 1);
         return thread;
+    }
+
+    private readonly HashSet<string> _seenApi = new();
+
+    /// <summary>A DM that came through the official Instagram API. Null when it was already shown.</summary>
+    public ChatThread? AddFromApi(string username, string igsid, string messageId, string text, DateTime time, ImageSource? icon)
+    {
+        if (messageId.Length > 0 && !_seenApi.Add(messageId)) return null;
+        var title = username.Length > 0 ? username : "Instagram user";
+        var thread = Threads.FirstOrDefault(x => x.App == "Instagram" && (x.IgId == igsid || x.Title.Equals(title, StringComparison.OrdinalIgnoreCase)));
+        if (thread == null)
+        {
+            thread = new ChatThread { App = "Instagram", Title = title, Icon = icon };
+            Threads.Insert(0, thread);
+        }
+        else if (Threads.IndexOf(thread) > 0) Threads.Move(Threads.IndexOf(thread), 0);
+        thread.IgId = igsid;
+        thread.Icon ??= icon;
+        if (thread.Messages.Any(m => !m.Mine && m.Text == text && Math.Abs((m.Time - time).TotalMinutes) < 3)) return null;   // the toast already showed it
+        thread.Messages.Add(new ChatMessage { From = title, Text = text, Time = time });
+        while (thread.Messages.Count > 30) thread.Messages.RemoveAt(0);
+        thread.Unread++;
+        thread.Touch();
+        while (Threads.Count > 25) Threads.RemoveAt(Threads.Count - 1);
+        return thread;
+    }
+
+    /// <summary>Marks API messages as already seen (the first poll after start shouldn't pop up old messages).</summary>
+    public void SeenApi(string messageId) { if (messageId.Length > 0) _seenApi.Add(messageId); }
+
+    /// <summary>Records a message you sent some other way (the official API), so it shows in the chat.</summary>
+    public void AddMine(ChatThread thread, string text)
+    {
+        thread.Messages.Add(new ChatMessage { From = "You", Text = text, Mine = true });
+        thread.Unread = 0;
+        thread.Touch();
     }
 
     public async Task<ReplyResult> ReplyAsync(ChatThread thread, string text)

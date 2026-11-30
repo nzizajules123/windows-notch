@@ -3750,7 +3750,8 @@ public partial class NotchWindow : Window
     {
         _talk.ApiKey = VoiceService.Unprotect(_settings.GeminiKey);
         _talk.VoiceName = string.IsNullOrWhiteSpace(_settings.GeminiVoice) ? "Kore" : _settings.GeminiVoice;
-        _talk.Tools = LiveTools().Concat(PcTools()).ToArray();
+        _talk.Tools = LiveTools().Concat(PcTools()).Concat(ChatTools()).ToArray();
+        Dispatcher.BeginInvoke(async () => await ConnectInstagramAsync(announce: false));
         _talk.MusicPlaying = () => _media.Current?.IsPlaying == true;
         _talk.Exchange += (you, notch) => _memory.Add(you, notch);
         _talk.ToolHandler = (name, args) => Dispatcher.InvokeAsync(() => RunVoiceActionAsync(name, args)).Task.Unwrap();
@@ -4119,7 +4120,7 @@ public partial class NotchWindow : Window
                 PowerService.Lock();
                 return ("Locked.", true);
             default:
-                return await RunPcActionAsync(name, args) ?? ("Unknown action.", false);
+                return await RunChatActionAsync(name, args) ?? await RunPcActionAsync(name, args) ?? ("Unknown action.", false);
         }
     }
 
@@ -4221,6 +4222,10 @@ public partial class NotchWindow : Window
                "Ask first before anything that can't be undone (emptying the Recycle Bin, force-closing an app with unsaved work, installing an app); everything else, just do it. " +
                "If a tool says something wasn't found, tell the user kindly and suggest what to try. " +
                "When the user wants to stop talking (goodbye, stop, stop listening, switch off, turn off, that's all), call end_chat right away and say a one-line goodbye; never keep the chat going after that. " +
+               "You chat with people for the user (WhatsApp, Instagram, Telegram…): 'tell Mama I'm on my way', 'reply to Ana: see you at 8', 'what did Bro say?'. " +
+               "They give people nicknames — save them with remember_contact when they explain who someone is. Write messages in the user's own voice. " +
+               "Never send a message without reading it back word for word and getting a yes (send_message enforces this). " +
+               "When a chat message arrives during a conversation and it seems relevant, you may mention who wrote, but don't read private messages aloud unless asked. " +
                "Music may be playing quietly in the background while you talk: ignore song lyrics and only answer when the user speaks to you. " +
                $"It is {now:dddd d MMMM yyyy, HH:mm}.{media}{battery}" +
                "\n\nYou remember things long-term to help the user stay on track: when they mention a goal, plan, project, deadline, decision or something you agreed to do, save it with remember_note; remove notes that are done with forget_note. " +
@@ -4242,8 +4247,11 @@ public partial class NotchWindow : Window
     {
         var w = new VoiceSetupWindow(_voice, VoiceService.Unprotect(_settings.VoiceKey), _settings.VoiceId,
                                      VoiceService.Unprotect(_settings.GeminiKey), _settings.GeminiVoice, _settings.TalkOnReminder,
-                                     _settings.ProactiveChats, _settings.WakeWord, _profile.AssistantName);
+                                     _settings.ProactiveChats, _settings.WakeWord, _profile.AssistantName, VoiceService.Unprotect(_settings.InstagramToken));
         if (w.ShowDialog() != true) return false;
+        var igChanged = VoiceService.Unprotect(_settings.InstagramToken) != w.InstagramToken;
+        _settings.InstagramToken = VoiceService.Protect(w.InstagramToken);
+        if (igChanged) Dispatcher.BeginInvoke(async () => await ConnectInstagramAsync(announce: true));
         _settings.TalkOnReminder = w.TalkOnReminder;
         _settings.ProactiveChats = w.ProactiveChats;
         _settings.WakeWord = w.WakeWord;

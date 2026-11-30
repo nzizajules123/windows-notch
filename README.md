@@ -190,6 +190,21 @@ greets you, and you just talk.
 
 It chains actions by itself for bigger jobs ("open Notepad and write a shopping list" → opens it, types the list, saves).
 
+**It chats for you 💬** (Windows and Android). Give people nicknames and talk naturally:
+- "My mom is Mukamana Alice on WhatsApp, I call her Mama" → saved. Also works with an Instagram username or a phone number.
+- "Tell Mama I'll be home late" → it reads the message back — *"To Mama on WhatsApp: 'I'll be home late tonight.' Send it?"* —
+  and sends only after you say yes. Change the words and it reads the new version back again.
+- "What did Bro say?", "who wrote to me?" → it reads the latest messages.
+- **How it's sent:** through the chat notification's own Reply box (any personal WhatsApp / Instagram / Telegram account,
+  for people who wrote to you while the notch was on). Otherwise it opens their chat — WhatsApp with the message typed in,
+  Instagram with it copied — and you press send.
+- **Instagram Business / Creator accounts** can also connect Instagram's official API (Control → voice setup → Instagram
+  access token, from your own Meta app with `instagram_business_basic` + `instagram_business_manage_messages`, and
+  "Allow access to messages" on in Instagram's Connected tools). Then DMs arrive in the Chats tab even without
+  notifications and replies go straight through Instagram. Meta's rules apply: without App Review the app can only
+  message people who have a role on it, and you can only reply to people who wrote to you first.
+- Nicknames stay on your device (`%APPDATA%\WindowsNotch\contacts.json` on Windows).
+
 **It writes for you.** Letters, emails, essays, CVs, notes, lists, code: say what you need and where to save it
 (Desktop, Documents, Downloads, a sub-folder like "Documents\Letters", or a full path like "D:\School"). Word files are
 made directly, no Office needed. It never overwrites a file unless you ask (it saves a "(2)" copy instead), never writes

@@ -26,14 +26,16 @@ public sealed class VoiceSetupWindow : Window
     public bool TalkOnReminder { get; private set; } = true;
     public bool ProactiveChats { get; private set; } = true;
     public bool WakeWord { get; private set; } = true;
+    public string? InstagramToken { get; private set; }
     private readonly CheckBox _remind = new(), _proactive = new(), _wake = new();
+    private readonly PasswordBox _igToken = new();
 
     private static readonly Brush Fg = Brushes.White;
     private static readonly Brush Dim = new SolidColorBrush(Color.FromArgb(0xA6, 0xFF, 0xFF, 0xFF));
     private static readonly Brush Field = new SolidColorBrush(Color.FromRgb(0x2A, 0x2A, 0x31));
 
     public VoiceSetupWindow(VoiceService voice, string? key, string? voiceId, string? geminiKey = null, string? geminiVoice = null, bool talkOnReminder = true,
-                            bool proactive = true, bool wakeWord = true, string? assistantName = null)
+                            bool proactive = true, bool wakeWord = true, string? assistantName = null, string? instagramToken = null)
     {
         _voice = voice;
         Title = "Notch voice";
@@ -99,6 +101,23 @@ public sealed class VoiceSetupWindow : Window
             panel.Children.Add(box);
         }
 
+        panel.Children.Add(new TextBlock
+        {
+            Text = "💬  Instagram messages (optional)", FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Fg, Margin = new Thickness(0, 18, 0, 0),
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "The notch already reads and answers chats from your notifications (any account). For Instagram Business / Creator " +
+                   "accounts you can also paste an access token from your own Meta app (permissions instagram_business_basic + " +
+                   "instagram_business_manage_messages, and “Allow access to messages” on in Instagram’s Connected tools). " +
+                   "Kept encrypted on this PC only.",
+            TextWrapping = TextWrapping.Wrap, Foreground = Dim, FontSize = 12, Margin = new Thickness(0, 4, 0, 6),
+        });
+        panel.Children.Add(Label("Instagram access token"));
+        StyleField(_igToken);
+        _igToken.Password = instagramToken ?? "";
+        panel.Children.Add(_igToken);
+
         _status.Foreground = Dim; _status.FontSize = 12; _status.TextWrapping = TextWrapping.Wrap; _status.Margin = new Thickness(0, 10, 0, 0);
         panel.Children.Add(_status);
 
@@ -121,6 +140,7 @@ public sealed class VoiceSetupWindow : Window
             TalkOnReminder = _remind.IsChecked == true;
             ProactiveChats = _proactive.IsChecked == true;
             WakeWord = _wake.IsChecked == true;
+            InstagramToken = string.IsNullOrWhiteSpace(_igToken.Password) ? null : _igToken.Password.Trim();
             DialogResult = true;
             return Task.CompletedTask;
         }));
@@ -130,8 +150,9 @@ public sealed class VoiceSetupWindow : Window
         {
             CornerRadius = new CornerRadius(20), Background = new SolidColorBrush(Color.FromRgb(0x17, 0x17, 0x1C)),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(1),
-            Child = panel,
+            Child = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
         };
+        MaxHeight = SystemParameters.WorkArea.Height - 40;   // fits small screens; the rest scrolls
         MouseLeftButtonDown += (_, e) => { if (e.OriginalSource is Border or StackPanel) DragMove(); };
         KeyDown += (_, e) => { if (e.Key == Key.Escape) DialogResult = false; };
         Loaded += (_, _) => _key.Focus();

@@ -29,6 +29,8 @@ public sealed class Settings
     public bool TalkOnReminder { get; set; } = true;
     /// <summary>The notch starts a chat by itself now and then (hobby news, a bit of history); at most 3 a day, 9:00–21:00.</summary>
     public bool ProactiveChats { get; set; } = true;
+    /// <summary>Instagram API access token (Business / Creator account, your own Meta app), encrypted for this Windows account (DPAPI).</summary>
+    public string? InstagramToken { get; set; }
     /// <summary>Say "Hey <name>" to start a conversation (offline Windows speech recognizer).</summary>
     public bool WakeWord { get; set; } = true;
     /// <summary>Healthy breaks: after BreakEveryMinutes of using the PC, the screen is covered for BreakMinutes (can't be skipped).</summary>
