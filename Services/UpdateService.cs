@@ -51,12 +51,9 @@ public sealed class UpdateService
         get
         {
             var d = InstallDir.ToLowerInvariant();
-            if (d.Contains(@"\bin\debug") || d.Contains(@"\bin\release")) return true;
-            // a published copy inside the source tree (…\publish\WindowsNotch) is a dev copy too
-            var dir = new DirectoryInfo(InstallDir);
-            for (int i = 0; i < 3 && dir?.Parent != null; i++, dir = dir.Parent)
-                if (File.Exists(Path.Combine(dir.Parent!.FullName, "WindowsNotch.csproj"))) return true;
-            return false;
+            // only the compiler's own output folders; a published copy (even …\publish\WindowsNotch in the
+            // source tree, where the author runs theirs) updates itself like everyone else's
+            return d.Contains(@"\bin\debug") || d.Contains(@"\bin\release");
         }
     }
 
