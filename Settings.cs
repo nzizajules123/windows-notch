@@ -31,6 +31,8 @@ public sealed class Settings
     public bool ProactiveChats { get; set; } = true;
     /// <summary>Instagram API access token (Business / Creator account, your own Meta app), encrypted for this Windows account (DPAPI).</summary>
     public string? InstagramToken { get; set; }
+    /// <summary>Jango, the 3D companion beside the pill.</summary>
+    public bool JangoEnabled { get; set; } = true;
     /// <summary>The secret shared with your paired phone (encrypted, DPAPI), and the phone's name.</summary>
     public string? PhoneToken { get; set; }
     public string? PhoneName { get; set; }

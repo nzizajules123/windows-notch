@@ -619,6 +619,7 @@ public partial class NotchWindow : Window
         _gestures?.Dispose();
         _claps?.Dispose();
         _wake?.Dispose();
+        _jango?.Close();
         _voice.Stop();
         _talk.Stop("quit");
         _volume.Dispose();
@@ -727,6 +728,7 @@ public partial class NotchWindow : Window
 
     private void OnNotification(string app, string title, string body, bool isChat = false)
     {
+        _jango?.React("surprised");
         var head = string.IsNullOrWhiteSpace(title) ? app : title;
         var sub = string.IsNullOrWhiteSpace(body) || body == head ? "" : body;
         var icon = AppIconFor(app);
@@ -3750,7 +3752,8 @@ public partial class NotchWindow : Window
     {
         _talk.ApiKey = VoiceService.Unprotect(_settings.GeminiKey);
         _talk.VoiceName = string.IsNullOrWhiteSpace(_settings.GeminiVoice) ? "Kore" : _settings.GeminiVoice;
-        _talk.Tools = LiveTools().Concat(PcTools()).Concat(ChatTools()).Concat(WatchTools()).Concat(PhoneTools()).ToArray();
+        _talk.Tools = LiveTools().Concat(PcTools()).Concat(ChatTools()).Concat(WatchTools()).Concat(PhoneTools()).Concat(JangoTools()).ToArray();
+        Dispatcher.BeginInvoke(SyncJango, DispatcherPriority.ApplicationIdle);
         Dispatcher.BeginInvoke(async () => await ConnectInstagramAsync(announce: false));
         if (_settings.PhoneToken != null) Dispatcher.BeginInvoke(StartPhoneLink);   // a phone was linked before
         _talk.MusicPlaying = () => _media.Current?.IsPlaying == true;
@@ -4121,7 +4124,7 @@ public partial class NotchWindow : Window
                 PowerService.Lock();
                 return ("Locked.", true);
             default:
-                return await RunChatActionAsync(name, args) ?? await RunWatchActionAsync(name, args) ?? await RunPhoneActionAsync(name, args)
+                return await RunChatActionAsync(name, args) ?? await RunWatchActionAsync(name, args) ?? await RunPhoneActionAsync(name, args) ?? await RunJangoActionAsync(name, args)
                     ?? await RunPcActionAsync(name, args) ?? ("Unknown action.", false);
         }
     }
@@ -4132,6 +4135,7 @@ public partial class NotchWindow : Window
     private void OnLiveState(LiveTalkService.TalkState st, string? msg)
     {
         App.Log($"live talk: {st}{(msg != null ? " — " + msg : "")}");
+        JangoFromTalk(st);
         switch (st)
         {
             case LiveTalkService.TalkState.Speaking:
