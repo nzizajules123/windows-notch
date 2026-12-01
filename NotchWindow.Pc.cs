@@ -42,7 +42,7 @@ public partial class NotchWindow
         new { name = "clipboard", description = "Read what's on the clipboard (only when the user asks, e.g. 'read what I copied', 'summarize what I copied'), or put text on it for them to paste.",
               parameters = Obj(new { action = Choice("read or write", "read", "write"), text = Str("For write: the text to copy") }, "action") },
         new { name = "take_screenshot", description = "Take a screenshot of the whole screen and save it in Pictures\\Screenshots." },
-        new { name = "look_at_screen", description = "See what's on the user's screen right now (you receive it as an image). Use it when they ask about something on their screen: 'what's this error?', 'help me with this', 'read this for me', 'what am I looking at?'.",
+        new { name = "look_at_screen", description = "See the user's whole screen right now (you receive it as an image). Use it for questions about the screen as a whole: 'what am I looking at?', 'help me with what's on my screen', 'what's this error?' when nothing is highlighted. For 'this' meaning something they highlighted or a specific part, use explain_selection.",
               parameters = Obj(new { question = Str("What the user wants to know about their screen") }) },
         new { name = "pc_status", description = "Check the PC's health: CPU, memory, disk space, battery, Wi-Fi, uptime, and the apps using the most memory (e.g. 'why is my PC slow?', 'how much space is left?')." },
         new { name = "force_close_app", description = "Force-close a frozen or stuck app (unsaved work in it is lost). Use close_app first for a normal close; use this when the user says it's frozen / not responding or asks to force it. Windows' own processes are never closed.",
