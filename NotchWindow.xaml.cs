@@ -1239,8 +1239,8 @@ public partial class NotchWindow : Window
     private void ShowNotif(NotifData d)
     {
         AddHistory(d);
-        // the privacy screen only counts them ("3 new messages"), never shows who or what
-        _standby?.Notify(d.Chat != null ? "chat" : d.App.Contains("mail", StringComparison.OrdinalIgnoreCase) || d.App.Contains("outlook", StringComparison.OrdinalIgnoreCase) ? "mail" : "other");
+        // the privacy screen stacks them like a phone's lock screen
+        _standby?.Notify(new AwayNote(d.App, d.Title, d.Body, d.Icon, d.Glyph, d.Tint, DateTime.Now));
         if (Expanded || _countdown > 0 || _intro) return;
         if (_bannerOpen && _notif != null)
         {

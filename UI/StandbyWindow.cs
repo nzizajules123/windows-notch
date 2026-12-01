@@ -13,7 +13,7 @@ namespace WindowsNotch.UI;
 
 /// <summary>
 /// The privacy / standby screen: slow glowing aurora waves (in the album art's colours while music plays), a big
-/// stacked clock, Jango asleep beside it, your away message, how many notifications came in (never what they say),
+/// stacked clock, Jango asleep beside it, your away message, the notifications that came in (stacked like a phone's),
 /// and a now-playing card. It covers every monitor and shows nothing of what was on them. Swipe up, press a key or
 /// click to leave (after a while away, moving the mouse does too): Jango wakes up and the scene slides away.
 /// (Windows' real lock screen runs on a protected desktop no app can draw on; this hides the screen, it doesn't lock it.)
@@ -61,9 +61,11 @@ public sealed class StandbyWindow : Window
     private TranslateTransform? _hintBob;
     private DateTime _lastPulse = DateTime.Now;
 
-    // notifications that came in while away (counts only)
-    private readonly WrapPanel _counts = new() { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 16) };
-    private readonly Dictionary<string, int> _countBy = new();
+    // notifications that came in while away, stacked like a phone's lock screen: the newest in full, the one before
+    // tucked underneath on one line, then "6 more from Slack, Yelp, and LinkedIn"
+    private readonly StackPanel _stack = new() { Width = 440, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 18) };
+    private readonly List<AwayNote> _notes = new();
+    private readonly List<(TextBlock label, DateTime at)> _ages = new();
 
     // now playing
     private readonly Border _card = new();
@@ -163,8 +165,10 @@ public sealed class StandbyWindow : Window
 
         // 3) bottom: notifications (counts) · now playing · the way back
         var bottom = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 86) };
-        _counts.Visibility = Visibility.Collapsed;
-        bottom.Children.Add(_counts);
+        _stack.Visibility = Visibility.Collapsed;
+        _stack.Effect = new DropShadowEffect { BlurRadius = 28, ShadowDepth = 6, Direction = 270, Opacity = 0.35 };
+        _stack.CacheMode = new BitmapCache();   // the shadow is drawn once, not on every step of the waves
+        bottom.Children.Add(_stack);
         BuildCard();
         bottom.Children.Add(_card);
         _scene.Children.Add(bottom);
@@ -172,7 +176,7 @@ public sealed class StandbyWindow : Window
         _scene.Children.Add(_hint);
         Content = root;
 
-        _clockTimer.Tick += (_, _) => { Refresh(); BreakTick(); };
+        _clockTimer.Tick += (_, _) => { Refresh(); BreakTick(); UpdateAges(); };
         _pulse.Tick += (_, _) => Pulse();
         _waves.Tick += (_, _) => Waves();
         if (breakUntil != null)
@@ -419,37 +423,153 @@ public sealed class StandbyWindow : Window
         if (s.Length > 0 && IsLoaded) FadeIn(_statusChip, 380);
     }
 
-    /// <summary>A notification arrived while the screen is up: counted by kind ("chat", "mail", anything else), never shown.</summary>
-    public void Notify(string kind)
+    /// <summary>A notification arrived while the screen is up: it goes on top of the stack.</summary>
+    public void Notify(AwayNote note)
     {
-        kind = kind is "chat" or "mail" ? kind : "other";
-        _countBy[kind] = _countBy.GetValueOrDefault(kind) + 1;
-        _counts.Children.Clear();
-        foreach (var (k, glyph, word) in new[] { ("chat", "", "message"), ("mail", "", "email"), ("other", "", "notification") })
+        _notes.Insert(0, note);
+        if (_notes.Count > 60) _notes.RemoveAt(_notes.Count - 1);
+        BuildStack();
+        if (_stack.Visibility != Visibility.Visible || _notes.Count == 1) FadeIn(_stack, 380);
+        // the new one drops in on top
+        if (_stack.Children.Count > 0 && _stack.Children[0] is Border front)
         {
-            if (!_countBy.TryGetValue(k, out var n)) continue;
-            var chip = new Border
-            {
-                Background = White(0x16), BorderBrush = White(0x26), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(15),
-                Padding = new Thickness(12, 6, 14, 7), Margin = new Thickness(4, 0, 4, 0),
-                Child = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Children =
-                    {
-                        new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 13, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 8, 0) },
-                        new TextBlock { Text = $"{n} new {word}{(n == 1 ? "" : "s")}", FontFamily = Text, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = White(0xE6), VerticalAlignment = VerticalAlignment.Center },
-                    },
-                },
-            };
-            _counts.Children.Add(chip);
+            var move = new TranslateTransform(0, -14);
+            front.RenderTransform = move;
+            Motion.To(move, TranslateTransform.YProperty, 0, 520, Motion.Spring(0.3));
+            FadeIn(front, 300);
         }
-        var first = _counts.Visibility != Visibility.Visible;
-        _counts.Visibility = Visibility.Visible;
-        if (first) FadeIn(_counts, 380);
         _jango?.React("surprised");
         Lively(1300);
         _eyes?.Jump();
+    }
+
+    private static readonly Brush CardText = new SolidColorBrush(Color.FromRgb(0x12, 0x12, 0x16));
+    private static readonly Brush CardSub = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x34));
+    private static readonly Brush CardFaint = new SolidColorBrush(Color.FromRgb(0x5C, 0x5C, 0x66));
+
+    private void BuildStack()
+    {
+        _stack.Children.Clear();
+        _ages.Clear();
+        _stack.Visibility = _notes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (_notes.Count == 0) return;
+
+        // 1) the newest, in full
+        var n = _notes[0];
+        var front = new Border
+        {
+            CornerRadius = new CornerRadius(22), Padding = new Thickness(14, 13, 16, 14),
+            Background = new SolidColorBrush(Color.FromArgb(0xE0, 0xEC, 0xEC, 0xF1)),
+        };
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        var icon = AppIcon(n, 40, 10);
+        icon.VerticalAlignment = VerticalAlignment.Top;
+        g.Children.Add(icon);
+        var text = new StackPanel { Margin = new Thickness(12, 0, 0, 0) };
+        var top = new DockPanel();
+        var age = new TextBlock { FontFamily = Text, FontSize = 12, Foreground = CardFaint, Margin = new Thickness(10, 1, 0, 0) };
+        DockPanel.SetDock(age, Dock.Right);
+        top.Children.Add(age);
+        top.Children.Add(new TextBlock { Text = TitleOf(n), FontFamily = Text, FontSize = 14.5, FontWeight = FontWeights.SemiBold, Foreground = CardText, TextTrimming = TextTrimming.CharacterEllipsis });
+        _ages.Add((age, n.At));
+        text.Children.Add(top);
+        if (BodyOf(n) is { Length: > 0 } body)
+            text.Children.Add(new TextBlock
+            {
+                Text = body, FontFamily = Text, FontSize = 13.5, Foreground = CardSub, TextWrapping = TextWrapping.Wrap,
+                TextTrimming = TextTrimming.CharacterEllipsis, MaxHeight = 38, Margin = new Thickness(0, 2, 0, 0),
+            });
+        Grid.SetColumn(text, 1);
+        g.Children.Add(text);
+        front.Child = g;
+        Panel.SetZIndex(front, 3);
+        _stack.Children.Add(front);
+
+        // 2) the one before, on one line, tucked under the first
+        if (_notes.Count > 1)
+        {
+            var p = _notes[1];
+            var row = new DockPanel();
+            var age2 = new TextBlock { FontFamily = Text, FontSize = 11.5, Foreground = CardFaint, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+            DockPanel.SetDock(age2, Dock.Right);
+            row.Children.Add(age2);
+            _ages.Add((age2, p.At));
+            var small = AppIcon(p, 20, 6);
+            small.Margin = new Thickness(0, 0, 9, 0);
+            DockPanel.SetDock(small, Dock.Left);
+            row.Children.Add(small);
+            var line = new TextBlock { FontFamily = Text, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            line.Inlines.Add(new System.Windows.Documents.Run(TitleOf(p)) { FontWeight = FontWeights.SemiBold, Foreground = CardText });
+            if (BodyOf(p) is { Length: > 0 } b2) line.Inlines.Add(new System.Windows.Documents.Run("   " + b2) { Foreground = CardSub });
+            row.Children.Add(line);
+            var second = new Border
+            {
+                CornerRadius = new CornerRadius(0, 0, 18, 18), Padding = new Thickness(14, 22, 14, 9), Margin = new Thickness(10, -14, 10, 0),
+                Background = new SolidColorBrush(Color.FromArgb(0xB8, 0xDE, 0xDE, 0xE4)), Child = row,
+            };
+            Panel.SetZIndex(second, 2);
+            _stack.Children.Add(second);
+        }
+
+        // 3) "6 more from Slack, Yelp, and LinkedIn"
+        if (_notes.Count > 2)
+        {
+            var rest = _notes.Skip(2).ToList();
+            var apps = rest.Select(x => x.App).Where(a => a.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var names = apps.Count switch
+            {
+                0 => "",
+                1 => apps[0],
+                2 => $"{apps[0]} and {apps[1]}",
+                3 => $"{apps[0]}, {apps[1]}, and {apps[2]}",
+                _ => $"{apps[0]}, {apps[1]}, and others",
+            };
+            var more = new Border
+            {
+                CornerRadius = new CornerRadius(0, 0, 16, 16), Padding = new Thickness(14, 18, 14, 7), Margin = new Thickness(22, -12, 22, 0),
+                Background = new SolidColorBrush(Color.FromArgb(0x8C, 0xD2, 0xD2, 0xDA)),
+                Child = new TextBlock
+                {
+                    Text = $"{rest.Count} more" + (names.Length > 0 ? $" from {names}" : ""), FontFamily = Text, FontSize = 12.5, FontWeight = FontWeights.SemiBold,
+                    Foreground = CardSub, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                },
+            };
+            Panel.SetZIndex(more, 1);
+            _stack.Children.Add(more);
+        }
+        UpdateAges();
+    }
+
+    private static string TitleOf(AwayNote n) => n.Title.Length > 0 ? n.Title : n.App;
+    private static string BodyOf(AwayNote n) => n.Body;
+
+    /// <summary>The app's own icon in a rounded square, or its glyph on its colour.</summary>
+    private static FrameworkElement AppIcon(AwayNote n, double size, double radius)
+    {
+        if (n.Icon != null)
+            return new Border { Width = size, Height = size, CornerRadius = new CornerRadius(radius), Background = new ImageBrush(n.Icon) { Stretch = Stretch.UniformToFill } };
+        return new Border
+        {
+            Width = size, Height = size, CornerRadius = new CornerRadius(radius), Background = new SolidColorBrush(n.Tint ?? AuroraBackdrop.Notch[0]),
+            Child = new TextBlock
+            {
+                Text = n.Glyph.Length > 0 ? n.Glyph : "\uEA8F", FontFamily = Icons, FontSize = size * 0.48, Foreground = Brushes.White,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+    }
+
+    /// <summary>"now", "12m ago", "2h ago".</summary>
+    private void UpdateAges()
+    {
+        foreach (var (label, at) in _ages)
+        {
+            var m = (DateTime.Now - at).TotalMinutes;
+            var t = m < 1 ? "now" : m < 60 ? $"{(int)m}m ago" : $"{(int)(m / 60)}h ago";
+            if (label.Text != t) label.Text = t;
+        }
     }
 
     private void Refresh()
@@ -815,3 +935,6 @@ internal sealed class StandbyCover : Window
     public void FadeOut(TimeSpan after) =>
         BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(420)) { BeginTime = after });
 }
+
+/// <summary>A notification as the privacy screen shows it.</summary>
+public sealed record AwayNote(string App, string Title, string Body, ImageSource? Icon, string Glyph, Color? Tint, DateTime At);

@@ -105,8 +105,8 @@ Windows' real lock screen runs on a protected desktop that no app can draw on, s
 after 5 minutes away (or **Control → Standby clock**) it shows a lock-screen-style clock on **every monitor**: soft glowing
 aurora waves drifting over black (in the album art's colours while music plays), a big stacked clock with Jango asleep
 beside it (or the sleepy eyes), the date and battery, and a now-playing card with previous / play / next. Nothing of
-what was on your screens shows through. Notifications that arrive meanwhile are only counted ("3 new messages"), never
-shown. Move the mouse or press a key and Jango wakes up and the scene slides away. It never covers a fullscreen video.
+what was on your screens shows through. Notifications that arrive meanwhile stack up like on a phone: the newest in
+full, the one before on a line underneath, then "6 more from Slack, Yelp, and LinkedIn". Move the mouse or press a key and Jango wakes up and the scene slides away. It never covers a fullscreen video.
 Turn the automatic clock off with the switch next to the button.
 
 **Privacy screen:** open it yourself any time with the lock button at the top of the open notch, **Control → Privacy
