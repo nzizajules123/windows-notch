@@ -40,6 +40,20 @@ internal static class Native
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO mi);
+    public delegate bool MonitorEnumProc(IntPtr monitor, IntPtr hdc, ref RECT r, IntPtr data);
+    [DllImport("user32.dll")] public static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr clip, MonitorEnumProc proc, IntPtr data);
+    /// <summary>Every monitor: its rectangle in real pixels, and whether it is the main one.</summary>
+    public static List<(RECT rect, bool primary)> Monitors()
+    {
+        var list = new List<(RECT, bool)>();
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr m, IntPtr _, ref RECT r, IntPtr _) =>
+        {
+            var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+            list.Add((r, GetMonitorInfo(m, ref mi) && (mi.dwFlags & 1) != 0));
+            return true;
+        }, IntPtr.Zero);
+        return list;
+    }
     [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int val, int size);
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int val, int size);

@@ -102,13 +102,17 @@ glass washed with the colours of whatever is playing.
 ### Standby clock
 
 Windows' real lock screen runs on a protected desktop that no app can draw on, so the notch can't show there. Instead,
-after 5 minutes away (or **Control → Standby clock**) it shows a macOS-lock-screen-style clock: your desktop heavily
-blurred, the date and a big time, sleepy eyes and a frosted now-playing card. Move the mouse or press a key and it fades
-away. It never covers a fullscreen video. Turn the automatic clock off with the switch next to the button.
+after 5 minutes away (or **Control → Standby clock**) it shows a lock-screen-style clock on **every monitor**: soft glowing
+aurora waves drifting over black (in the album art's colours while music plays), a big stacked clock with Jango asleep
+beside it (or the sleepy eyes), the date and battery, and a now-playing card with previous / play / next. Nothing of
+what was on your screens shows through. Notifications that arrive meanwhile are only counted ("3 new messages"), never
+shown. Move the mouse or press a key and Jango wakes up and the scene slides away. It never covers a fullscreen video.
+Turn the automatic clock off with the switch next to the button.
 
 **Privacy screen:** open it yourself any time with the lock button at the top of the open notch, **Control → Privacy
 screen**, or **Ctrl+Alt+P** from anywhere. Opened this way it stays up when the mouse moves (so a bumped desk doesn't
-reveal your screen); click or press any key to return. Ctrl+Alt+P again also closes it.
+reveal your screen); swipe up, click or press any key to return. Ctrl+Alt+P again also closes it. Ask the voice AI for an
+away message and it shows on the screen: "privacy on, say I'm in a meeting until 3:30".
 
 ### Look
 
@@ -168,7 +172,7 @@ greets you, and you just talk.
 |---|---|
 | "Open VS Code", "open Spotify", "open the start menu" | open the app (anything in the Start menu, including Store apps), or bring it to the front if it's already open |
 | "Close Chrome", "close Notepad", "what's open?" | close open apps (like clicking their X, so they can still ask to save) or list them |
-| "Put on privacy", "privacy off" | show or hide the privacy screen (big clock over a blur) |
+| "Put on privacy", "privacy off", "privacy on, say I'm at lunch" | show or hide the privacy screen (big clock on every monitor), with an optional away message |
 | "Play Calm Down by Rema", "play some lofi beats" | find it on YouTube and play it in the notch's player |
 | "Pause", "next song", "go back" | control whatever is playing |
 | "What's playing?" | tell you the song |

@@ -16,6 +16,8 @@ public sealed class EqualizerBars : StackPanel
     public double BarHeight { get; set; } = 14;
     public double BarWidth { get; set; } = 3;
     public int Bars { get; set; } = 5;
+    /// <summary>Caps how often the bars move (e.g. 15 on the privacy screen, where every move redraws the whole screen).</summary>
+    public int? FrameRate { get; set; }
 
     public EqualizerBars()
     {
@@ -78,6 +80,7 @@ public sealed class EqualizerBars : StackPanel
             }
             t += 0.16;
             anim.KeyFrames.Add(new EasingDoubleKeyFrame(0.35, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(t)), Motion.InOut));
+            if (FrameRate is { } fps) Timeline.SetDesiredFrameRate(anim, fps);
             st.BeginAnimation(ScaleTransform.ScaleYProperty, anim);
         }
     }

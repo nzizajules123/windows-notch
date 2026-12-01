@@ -461,7 +461,7 @@
                                             <TextBlock x:Name="TalkGlyph" Style="{StaticResource Glyph}" Text="&#xE720;" FontSize="12" Foreground="{StaticResource Fg}"/>
                                         </Button>
                                         <Button x:Name="PrivacyButton" Style="{StaticResource HeadAction}" Margin="2,0,0,0" Click="StandbyNow_Click"
-                                                ToolTip="Privacy screen — blur everything behind a big clock (Ctrl+Alt+P)">
+                                                ToolTip="Privacy screen — hide every monitor behind a big clock (Ctrl+Alt+P)">
                                             <TextBlock Style="{StaticResource Glyph}" Text="&#xE72E;" FontSize="12" Foreground="{StaticResource Fg}"/>
                                         </Button>
                                     </StackPanel>

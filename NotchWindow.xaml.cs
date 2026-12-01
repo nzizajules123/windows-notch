@@ -1096,8 +1096,9 @@ public partial class NotchWindow : Window
     // =======================================================================
     private StandbyWindow? _standby;
 
-    /// <param name="manual">opened on purpose (button / Ctrl+Alt+P): a privacy screen that stays until you click or press a key</param>
-    private void ShowStandby(bool manual = false)
+    /// <param name="manual">opened on purpose (button / Ctrl+Alt+P): a privacy screen that stays until you swipe up, click or press a key</param>
+    /// <param name="status">an away message shown on it ("In a meeting — back at 3:30")</param>
+    private void ShowStandby(bool manual = false, string? status = null)
     {
         if (App.SnapshotDir != null) return;
         if (_standby != null) { if (manual) _standby.Dismiss("toggle"); return; }   // the shortcut toggles it
@@ -1105,7 +1106,7 @@ public partial class NotchWindow : Window
         if (Expanded) Collapse();
         HideBubble();
         StopTyping();
-        _standby = new StandbyWindow(_media, manual, () => _settings.LyricsEnabled ? _currentLyrics : null);
+        _standby = new StandbyWindow(_media, manual, () => _settings.LyricsEnabled ? _currentLyrics : null, jango: _settings.JangoEnabled, status: status);
         _standby.Closed += (_, _) =>
         {
             _standby = null;
@@ -1137,11 +1138,8 @@ public partial class NotchWindow : Window
 
     private void StandbyNow_Click(object sender, RoutedEventArgs e)
     {
-        // let the notch fold away first so the blurred picture is of your desktop, not of the open notch
         if (Expanded) Collapse();
-        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
-        t.Tick += (_, _) => { t.Stop(); ShowStandby(manual: true); };
-        t.Start();
+        ShowStandby(manual: true);
     }
 
     // ---- Ctrl+Alt+P: privacy screen from anywhere
@@ -1241,6 +1239,8 @@ public partial class NotchWindow : Window
     private void ShowNotif(NotifData d)
     {
         AddHistory(d);
+        // the privacy screen only counts them ("3 new messages"), never shows who or what
+        _standby?.Notify(d.Chat != null ? "chat" : d.App.Contains("mail", StringComparison.OrdinalIgnoreCase) || d.App.Contains("outlook", StringComparison.OrdinalIgnoreCase) ? "mail" : "other");
         if (Expanded || _countdown > 0 || _intro) return;
         if (_bannerOpen && _notif != null)
         {
@@ -2186,7 +2186,7 @@ public partial class NotchWindow : Window
         HideBubble();
         StopTyping();
 
-        var w = new StandbyWindow(_media, manual: true, breakUntil: _breakUntil);
+        var w = new StandbyWindow(_media, manual: true, breakUntil: _breakUntil, jango: _settings.JangoEnabled);
         _standby = w;
         w.EscapeAttempt += left => OnBreakEscape(left);
         w.EmergencyExit += () =>
@@ -3788,8 +3788,12 @@ public partial class NotchWindow : Window
         new { name = "list_open_apps", description = "List the apps and windows that are open on the PC right now." },
         new { name = "close_app", description = "Close an open app or window by name (e.g. Chrome, VS Code, Notepad, File Explorer). Apps may still ask to save unsaved work.",
               parameters = new { type = "OBJECT", properties = new { name = Str("The app or window name as the user said it") }, required = new[] { "name" } } },
-        new { name = "privacy_screen", description = "Turn the notch's privacy screen on or off: a big clock over a blurred screen that hides what's on the PC (it does not lock it). Use for 'put on privacy', 'hide my screen', 'privacy off'.",
-              parameters = new { type = "OBJECT", properties = new { on = new { type = "BOOLEAN", description = "true = show it, false = hide it" } }, required = new[] { "on" } } },
+        new { name = "privacy_screen", description = "Turn the notch's privacy screen on or off: a big clock over glowing colours on every monitor that hides what's on the PC (it does not lock it). It can show a short away message. Use for 'put on privacy', 'hide my screen', 'privacy off', 'privacy on, say I'm in a meeting', 'tell people I'm back at 3'.",
+              parameters = new { type = "OBJECT", properties = new
+              {
+                  on = new { type = "BOOLEAN", description = "true = show it, false = hide it" },
+                  message = new { type = "STRING", description = "Optional away message to show on it, short and in their words, e.g. 'In a meeting — back at 3:30', 'At lunch 🍜'. Also use it with on=true to change the message while it's up." },
+              }, required = new[] { "on" } } },
         new { name = "write_file", description = "Write something the user asked for (a letter, email, essay, story, CV, notes, a list, code…) and save it as a file where they want. Compose the complete text yourself, nicely formatted (use # for headings, - for bullets, **bold**). Ask where to save it only if they didn't say; default is Documents\\Notch.",
               parameters = new
               {
@@ -3985,7 +3989,13 @@ public partial class NotchWindow : Window
             case "privacy_screen":
             {
                 var on = args.ValueKind == System.Text.Json.JsonValueKind.Object && args.TryGetProperty("on", out var o) && o.ValueKind == System.Text.Json.JsonValueKind.True;
-                if (on) { if (_standby == null) ShowStandby(manual: true); return ("The privacy screen is on. Say \"privacy off\", click or press a key to hide it.", false); }
+                var msg = args.ValueKind == System.Text.Json.JsonValueKind.Object && args.TryGetProperty("message", out var mv) && mv.ValueKind == System.Text.Json.JsonValueKind.String ? mv.GetString() : null;
+                if (on)
+                {
+                    if (_standby == null) ShowStandby(manual: true, status: msg);
+                    else if (msg != null && !_standby.IsBreak) _standby.SetStatus(msg);
+                    return ("The privacy screen is on" + (string.IsNullOrWhiteSpace(msg) ? "" : $" with the message \"{msg}\"") + ". Say \"privacy off\", swipe up or press a key to hide it.", false);
+                }
                 if (_standby?.IsBreak == true) return ("It's break time: the screen stays until the break is over, and there's no way to end it early.", false);
                 _standby?.Dismiss("voice");
                 return ("The privacy screen is off.", false);
