@@ -15,7 +15,7 @@
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <style>
 /* Layout: a live "top of the screen" hero, then scroll chapters (say it · the tabs · watch · chats · phone · health ·
-   platforms · privacy · start), with Nova the 3D guide travelling down the page beside them. */
+   platforms · privacy · start), with Jango the 3D guide travelling down the page beside them. */
 :root {
   --bg: #eef0f6; --bg-2: #e4e7f1; --surface: #ffffff; --fg: #161823; --muted: #5a6074; --line: #d6dae6;
   --accent: #d9366f; --accent-2: #7a5cff; --accent-soft: #fbe3ec; --ok: #1f9d55;
@@ -282,7 +282,7 @@ code { font: 13px var(--mono); background: var(--bg-2); padding: 1px 6px; border
 footer { border-top: 1px solid var(--line); padding-block: 36px 60px; color: var(--muted); font-size: 14px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
 
-/* ================= Nova, the guide ================= */
+/* ================= Jango, the guide ================= */
 #guide { position: fixed; z-index: 50; left: 0; top: 0; width: 160px; height: 160px; pointer-events: none; will-change: transform; }
 #guide canvas { width: 100%; height: 100%; display: block; pointer-events: auto; cursor: pointer; filter: drop-shadow(0 16px 24px rgba(10,10,30,.28)); }
 #guide .shadow { position: absolute; left: 50%; bottom: -6px; width: 90px; height: 14px; margin-left: -45px; border-radius: 50%; background: radial-gradient(rgba(0,0,0,.22), transparent 70%); }
@@ -336,7 +336,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: 
 <body>
 <div id="progress"></div>
 
-<header class="hero" data-guide="right" data-say="Hi, I'm Nova! 👋 That pill up there is the real Notch — hover it, click the tabs, try the buttons. Click me if you have any question!">
+<header class="hero" data-guide="right" data-say="Hi, I'm Jango! 👋 That pill up there is the real Notch — hover it, click the tabs, try the buttons. Click me if you have any question!">
   <div class="wrap">
     <div class="stage">
       <div class="island" id="island" tabindex="0" aria-label="Notch demo — hover or press Enter to open">
@@ -378,7 +378,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: 
           </div>
           <div class="page" data-page="talk" hidden>
             <div class="talk">
-              <p>Tap a line — this is what Notch does when you say it out loud (Ctrl+Alt+T, four claps or “Hey Nova”):</p>
+              <p>Tap a line — this is what Notch does when you say it out loud (Ctrl+Alt+T, four claps or “Hey Jango”):</p>
               <div class="say-chips" id="sayChips"></div>
               <div class="caption" id="caption"><span class="you">🗣 …</span><span class="ai">✨ Pick something to say.</span></div>
             </div>
@@ -590,12 +590,12 @@ SyntaxError: '(' was never closed</div>
   </div>
 </footer>
 
-<!-- Nova -->
-<div id="guide"><canvas id="novaCanvas" aria-label="Nova, the guide — click to ask a question" role="button" tabindex="0"></canvas><div class="fallback" role="button" tabindex="0" aria-label="Ask Nova"></div><div class="shadow"></div></div>
+<!-- Jango -->
+<div id="guide"><canvas id="jangoCanvas" aria-label="Jango, the guide — click to ask a question" role="button" tabindex="0"></canvas><div class="fallback" role="button" tabindex="0" aria-label="Ask Jango"></div><div class="shadow"></div></div>
 <div id="bubble" role="status" aria-live="polite"></div>
 <div class="askme" id="askme">Ask me anything ✨</div>
-<aside id="chat" aria-label="Ask Nova">
-  <header><span class="dot"></span><div><b>Nova</b><br><span id="aiMode">Notch's helper</span></div><button id="chatClose" aria-label="Close">×</button></header>
+<aside id="chat" aria-label="Ask Jango">
+  <header><span class="dot"></span><div><b>Jango</b><br><span id="aiMode">Notch's helper</span></div><button id="chatClose" aria-label="Close">×</button></header>
   <div id="log"></div>
   <div id="chips"></div>
   <form id="ask"><input id="q" placeholder="Ask about Notch…" autocomplete="off" aria-label="Your question"><button>Ask</button></form>

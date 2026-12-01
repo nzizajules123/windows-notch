@@ -1,4 +1,4 @@
-// Nova, the website's 3D guide: a glossy head in the notch's style — big eyes that follow you, a mouth that talks,
+// Jango, the website's 3D guide: a glossy head in the notch's style — big eyes that follow you, a mouth that talks,
 // a glowing antenna, music headphones. Built from 3D shapes in code (Three.js), so there's nothing heavy to download.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";

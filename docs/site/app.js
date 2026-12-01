@@ -1,4 +1,4 @@
-// The website's moving parts: the demo notch (it really works), scroll effects, and Nova the guide.
+// The website's moving parts: the demo notch (it really works), scroll effects, and Jango the guide.
 import { AI_URL } from "./config.js";
 import { localAnswer } from "./knowledge.js";
 
@@ -238,17 +238,17 @@ const tourIO = new IntersectionObserver(es => {
 steps.forEach(s => tourIO.observe(s));
 
 // =====================================================================================================
-//  Nova, the guide: travels down the page beside each chapter, turns and talks; click to ask anything
+//  Jango, the guide: travels down the page beside each chapter, turns and talks; click to ask anything
 // =====================================================================================================
 const guide = $("#guide"), bubble = $("#bubble"), chat = $("#chat"), hintEl = $("#askme");
 let hintOn = false;
-let nova = null;
-const novaReady = (async () => {
+let jango = null;
+const jangoReady = (async () => {
   try {
     if (!window.WebGLRenderingContext) throw new Error("no WebGL");
     const { createMascot } = await import("./mascot.js");
-    nova = createMascot($("#novaCanvas"));
-  } catch (e) { console.warn("Nova falls back to 2D:", e); guide.classList.add("nogl"); }
+    jango = createMascot($("#jangoCanvas"));
+  } catch (e) { console.warn("Jango falls back to 2D:", e); guide.classList.add("nogl"); }
 })();
 
 const chapters = $$("[data-guide]");
@@ -261,8 +261,8 @@ function pickChapter() {
   for (const c of chapters) { const r = c.getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) best = c; }
   return best;
 }
-// Where Nova stands: in the empty margin beside the content when the screen is wide enough, otherwise down in a bottom
-// corner (switching sides with the chapters), so Nova never sits on the text being read.
+// Where Jango stands: in the empty margin beside the content when the screen is wide enough, otherwise down in a bottom
+// corner (switching sides with the chapters), so Jango never sits on the text being read.
 const CONTENT = 1140;
 function gutter() { return (innerWidth - CONTENT) / 2; }
 function targetFor(ch) {
@@ -282,10 +282,10 @@ function speak(text, ms = 6500) {
   bubble.innerHTML = ""; bubble.classList.add("show");
   const span = document.createElement("span"); bubble.append(span);
   const tip = document.createElement("small"); tip.textContent = "Click me to ask anything ✨";
-  nova?.talk(true); nova?.mood("happy", 900);
+  jango?.talk(true); jango?.mood("happy", 900);
   (async () => {
     for (const ch of text) { if (job.cancel) return; span.textContent += ch; await new Promise(r => setTimeout(r, reduce ? 0 : 16)); }
-    nova?.talk(false); bubble.append(tip);
+    jango?.talk(false); bubble.append(tip);
     bubbleTimer = setTimeout(() => bubble.classList.remove("show"), ms);
   })();
 }
@@ -315,8 +315,8 @@ function loop() {
   scrollV += ((scrollY - lastY) - scrollV) * 0.2; lastY = scrollY;
   const hop = reduce ? 0 : -Math.abs(Math.sin(performance.now() / 160)) * Math.min(18, Math.abs(vx) * 0.06);
   guide.style.transform = `translate(${gx.toFixed(1)}px, ${(gy + hop).toFixed(1)}px)`;
-  nova?.travel(vx / 300);
-  nova?.scroll(scrollV / 40);
+  jango?.travel(vx / 300);
+  jango?.scroll(scrollV / 40);
   placeBubble();
   if (hintOn) { const w = size(); hintEl.style.left = (gx + w / 2 - 62) + "px"; hintEl.style.top = Math.min(innerHeight - 30, gy + w - 6) + "px"; }
   $("#progress").style.transform = `scaleX(${Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight))})`;
@@ -326,10 +326,10 @@ requestAnimationFrame(loop);
 
 document.addEventListener("pointermove", e => {
   const w = size();
-  nova?.look((e.clientX - (gx + w / 2)) / (innerWidth / 2), (e.clientY - (gy + w / 2)) / (innerHeight / 2));
+  jango?.look((e.clientX - (gx + w / 2)) / (innerWidth / 2), (e.clientY - (gy + w / 2)) / (innerHeight / 2));
 });
 
-// ---- asking Nova
+// ---- asking Jango
 const history = [];
 const log = $("#log");
 function add(text, who) { const d = document.createElement("div"); d.className = "m " + who; d.textContent = text; log.append(d); log.scrollTop = log.scrollHeight; return d; }
@@ -341,12 +341,12 @@ for (const b of $$("#chips button")) b.onclick = () => ask(b.textContent);
 function openChatPanel() {
   if (chatOpen) return;
   chatOpen = true; chat.classList.add("open"); bubble.classList.remove("show");
-  nova?.mood("surprised", 700);
-  if (!log.children.length) add("Hi! I'm Nova 👋 Ask me anything about Notch — what it does, how to install it, what you can say to it…", "bot");
+  jango?.mood("surprised", 700);
+  if (!log.children.length) add("Hi! I'm Jango 👋 Ask me anything about Notch — what it does, how to install it, what you can say to it…", "bot");
   setTimeout(() => $("#q").focus(), 250);
 }
 function closeChatPanel() { chatOpen = false; chat.classList.remove("open"); }
-for (const el of [$("#novaCanvas"), guide.querySelector(".fallback")]) {
+for (const el of [$("#jangoCanvas"), guide.querySelector(".fallback")]) {
   el.addEventListener("click", () => chatOpen ? closeChatPanel() : openChatPanel());
   el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openChatPanel(); } });
 }
@@ -358,7 +358,7 @@ async function ask(question) {
   $("#q").value = "";
   add(question, "me");
   const wait = add("", "bot typing");
-  nova?.think(true);
+  jango?.think(true);
   let answer = null;
   if (AI_URL) {
     try {
@@ -369,13 +369,13 @@ async function ask(question) {
   }
   if (!answer) { await new Promise(r => setTimeout(r, 500)); answer = localAnswer(question); }
   history.push({ role: "user", text: question }, { role: "model", text: answer });
-  nova?.think(false);
+  jango?.think(false);
   wait.classList.remove("typing");
-  nova?.talk(true);
+  jango?.talk(true);
   for (const ch of answer) { wait.textContent += ch; log.scrollTop = log.scrollHeight; await new Promise(r => setTimeout(r, reduce ? 0 : 12)); }
-  nova?.talk(false); nova?.mood("happy", 1000);
+  jango?.talk(false); jango?.mood("happy", 1000);
 }
 
 // a hint the first time
-await novaReady;
+await jangoReady;
 setTimeout(() => { if (!chatOpen) { hintOn = true; hintEl.style.opacity = 1; setTimeout(() => { hintEl.style.opacity = 0; setTimeout(() => hintOn = false, 400); }, 4000); } }, 9000);

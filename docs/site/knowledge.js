@@ -24,7 +24,7 @@ export const QA = [
   { k: ["update", "version", "new"], a: "Notch updates itself from GitHub: new versions download in the background, are checked against GitHub's fingerprint, and install when you're away." },
   { k: ["windows 10", "windows 11", "requirements", "system", "work on"], a: "Notch works on Windows 10 and 11 (64-bit). The Android app needs Android 8 or newer, and Linux needs Python 3 with GTK 3." },
   { k: ["who", "made", "author", "creator", "developer", "contribute", "github"], a: "Notch is made by nzizajules123 and is open source on GitHub: github.com/nzizajules123/windows-notch. Ideas, bug reports and contributions are welcome there." },
-  { k: ["hello", "hi", "hey", "your name", "who are you"], a: "Hi! I'm Nova, Notch's little helper. Ask me anything about Notch: what it does, how to install it, or what you can say to it." },
+  { k: ["hello", "hi", "hey", "your name", "who are you"], a: "Hi! I'm Jango, Notch's little helper. Ask me anything about Notch: what it does, how to install it, or what you can say to it." },
 ];
 
 const norm = s => s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
