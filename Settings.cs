@@ -31,6 +31,9 @@ public sealed class Settings
     public bool ProactiveChats { get; set; } = true;
     /// <summary>Instagram API access token (Business / Creator account, your own Meta app), encrypted for this Windows account (DPAPI).</summary>
     public string? InstagramToken { get; set; }
+    /// <summary>The secret shared with your paired phone (encrypted, DPAPI), and the phone's name.</summary>
+    public string? PhoneToken { get; set; }
+    public string? PhoneName { get; set; }
     /// <summary>Say "Hey <name>" to start a conversation (offline Windows speech recognizer).</summary>
     public bool WakeWord { get; set; } = true;
     /// <summary>Healthy breaks: after BreakEveryMinutes of using the PC, the screen is covered for BreakMinutes (can't be skipped).</summary>

@@ -3750,8 +3750,9 @@ public partial class NotchWindow : Window
     {
         _talk.ApiKey = VoiceService.Unprotect(_settings.GeminiKey);
         _talk.VoiceName = string.IsNullOrWhiteSpace(_settings.GeminiVoice) ? "Kore" : _settings.GeminiVoice;
-        _talk.Tools = LiveTools().Concat(PcTools()).Concat(ChatTools()).ToArray();
+        _talk.Tools = LiveTools().Concat(PcTools()).Concat(ChatTools()).Concat(WatchTools()).Concat(PhoneTools()).ToArray();
         Dispatcher.BeginInvoke(async () => await ConnectInstagramAsync(announce: false));
+        if (_settings.PhoneToken != null) Dispatcher.BeginInvoke(StartPhoneLink);   // a phone was linked before
         _talk.MusicPlaying = () => _media.Current?.IsPlaying == true;
         _talk.Exchange += (you, notch) => _memory.Add(you, notch);
         _talk.ToolHandler = (name, args) => Dispatcher.InvokeAsync(() => RunVoiceActionAsync(name, args)).Task.Unwrap();
@@ -4120,7 +4121,8 @@ public partial class NotchWindow : Window
                 PowerService.Lock();
                 return ("Locked.", true);
             default:
-                return await RunChatActionAsync(name, args) ?? await RunPcActionAsync(name, args) ?? ("Unknown action.", false);
+                return await RunChatActionAsync(name, args) ?? await RunWatchActionAsync(name, args) ?? await RunPhoneActionAsync(name, args)
+                    ?? await RunPcActionAsync(name, args) ?? ("Unknown action.", false);
         }
     }
 

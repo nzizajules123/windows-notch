@@ -190,6 +190,24 @@ greets you, and you just talk.
 
 It chains actions by itself for bigger jobs ("open Notepad and write a shopping list" → opens it, types the list, saves).
 
+**Watch and help 👀.** "Watch my screen while I code", "check my homework as I go": the notch looks at your screen every few
+seconds (only when it changed) and speaks up when something is clearly wrong — *"You have a SyntaxError on line 10:
+the bracket after sum(numbers isn't closed"* — in the chat if you're talking, else as a bubble and a card. Minor or
+uncertain things are ignored and it never repeats itself. "Stop watching" ends it; it stops by itself after an hour
+(or the time you said) and while the PC is locked. The screenshots go to Gemini only while watch mode is on.
+
+**Your phone, linked 📱💻** (with Notch Island for Android, same Wi-Fi). Pair once: **Control → Phone** shows a 6-digit
+code; in the phone app, **Link with your PC → Find my PC**, then type the code.
+- The phone's battery shows on the Phone chip, with a heads-up when it's low or full.
+- The phone's notifications pop up on the PC, and its chats land in the Chats tab — reply from the PC and it's sent
+  through the phone's own Reply.
+- **"Find my phone"** makes it ring loudly (even on silent) and vibrate for 30 seconds.
+- "Send this file / link to my phone" (files land in Download/Notch); on the phone, Share → **Send to PC** (files land in
+  Downloads\From phone).
+- The AI can message people through the phone's WhatsApp — still only after you've said yes.
+- Private by design: only devices on your local network, only with the key made when you paired; nothing goes through
+  the internet. Windows may ask to allow Notch on private networks the first time.
+
 **It chats for you 💬** (Windows and Android). Give people nicknames and talk naturally:
 - "My mom is Mukamana Alice on WhatsApp, I call her Mama" → saved. Also works with an Instagram username or a phone number.
 - "Tell Mama I'll be home late" → it reads the message back — *"To Mama on WhatsApp: 'I'll be home late tonight.' Send it?"* —

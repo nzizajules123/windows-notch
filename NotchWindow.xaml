@@ -1204,6 +1204,10 @@
                                                                   ToolTip="Clap control with the microphone (works without a camera): clap twice 👏👏 = lock, three times 👏👏👏 = restart, four times = talk. Ignored while you type, music plays or the notch speaks.">
                                                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE720;" FontSize="10" Margin="0,0,5,0"/><TextBlock Text="Claps 👏"/></StackPanel>
                                                     </ToggleButton>
+                                                    <ToggleButton x:Name="PhoneChip" Style="{StaticResource ChipToggle}" Margin="6,0,0,0" Click="PhoneChip_Click"
+                                                                  ToolTip="Link your Android phone (Notch Island) over Wi-Fi: its battery and notifications here, find my phone, files and links both ways">
+                                                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE8EA;" FontSize="10" Margin="0,0,5,0"/><TextBlock x:Name="PhoneChipText" Text="Phone"/></StackPanel>
+                                                    </ToggleButton>
                                                 </StackPanel>
                                             </StackPanel>
                                             <CheckBox x:Name="GestureSwitch" Grid.Column="2" Style="{StaticResource Switch}" VerticalAlignment="Top" Margin="0,2,0,0" Click="GestureSwitch_Click"

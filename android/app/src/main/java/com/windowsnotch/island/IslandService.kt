@@ -94,6 +94,7 @@ class IslandService : AccessibilityService() {
         Island.overlayRunning = true
         instance = this
         ClapService.sync(this)
+        PcLink.start(this)   // the link with your PC, if one is paired
         // while a text field in the island is focused, the window must accept the keyboard
         owner.lifecycleScope.launch {
             snapshotFlow { Island.typing }.collect { typing -> setFocusable(typing) }
@@ -141,6 +142,8 @@ class IslandService : AccessibilityService() {
         instance = null
         NotchPlayer.release()
         NotchPlayer.host = null
+        PcLink.stop()
+        Ringer.stop()
         runCatching { unregisterReceiver(receiver) }
         view?.let { runCatching { wm.removeView(it) } }
         view = null
@@ -242,6 +245,7 @@ class IslandService : AccessibilityService() {
                     if (level >= 0 && scale > 0) Island.battery = level * 100 / scale
                     val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
                     Island.charging = plugged
+                    if (level >= 0 && scale > 0) PcLink.battery(level * 100 / scale, plugged)
                     if (lastPlugged == null) lastPlugged = plugged
                 }
                 Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED -> {

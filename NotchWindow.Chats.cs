@@ -204,7 +204,11 @@ public partial class NotchWindow
                 return $"Couldn't send it directly (their notification is gone){note}, so I copied the message and opened {t.App}: open the chat with {t.Title}, paste (Ctrl+V) and press send.";
         }
 
-        // 3) open their chat with the message ready
+        // 3) through the linked phone: its notification Reply, else its WhatsApp / Instagram with the message ready
+        if (t == null && await SendThroughPhoneAsync(c, c?.Name ?? label, text, app) is { } viaPhone && !viaPhone.StartsWith("I don't know", StringComparison.Ordinal))
+            return "Through the phone: " + viaPhone + note;
+
+        // 4) open their chat on this PC with the message ready
         try { System.Windows.Clipboard.SetText(text); } catch { }
         if (c?.Phone != null && (app.Length == 0 || app.Equals("WhatsApp", StringComparison.OrdinalIgnoreCase)) && c.App is "" or "WhatsApp")
         {

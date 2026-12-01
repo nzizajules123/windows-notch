@@ -36,6 +36,8 @@ public sealed class ChatThread : INotifyPropertyChanged
     public ImageSource? Icon { get; set; }
     /// <summary>Instagram-scoped ID when this chat came through the official Instagram API (replies go back through it).</summary>
     public string? IgId { get; set; }
+    /// <summary>The chat's key on your linked phone (replies go through the phone's notification Reply).</summary>
+    public string? PhoneKey { get; set; }
     public ObservableCollection<ChatMessage> Messages { get; } = new();
 
     // live inline-reply target (only valid while the toast is on screen)
@@ -142,9 +144,39 @@ public sealed class ChatService
         thread.Touch();
     }
 
+    /// <summary>Sends a reply through the linked phone (set by the window). True = sent.</summary>
+    public Func<ChatThread, string, Task<bool>>? PhoneReply { get; set; }
+
+    /// <summary>A chat message that arrived on your linked phone.</summary>
+    public ChatThread AddFromPhone(string app, string title, string text, string phoneKey, ImageSource? icon)
+    {
+        var name = (string.IsNullOrWhiteSpace(title) ? app : title.Trim()) + " 📱";
+        var thread = Threads.FirstOrDefault(x => x.PhoneKey == phoneKey) ?? Threads.FirstOrDefault(x => x.App == app && x.Title == name);
+        if (thread == null)
+        {
+            thread = new ChatThread { App = app, Title = name, Icon = icon };
+            Threads.Insert(0, thread);
+        }
+        else if (Threads.IndexOf(thread) > 0) Threads.Move(Threads.IndexOf(thread), 0);
+        thread.PhoneKey = phoneKey;
+        thread.Icon ??= icon;
+        thread.Messages.Add(new ChatMessage { From = title, Text = string.IsNullOrWhiteSpace(text) ? "(message)" : text });
+        while (thread.Messages.Count > 30) thread.Messages.RemoveAt(0);
+        thread.Unread++;
+        thread.Touch();
+        while (Threads.Count > 25) Threads.RemoveAt(Threads.Count - 1);
+        return thread;
+    }
+
     public async Task<ReplyResult> ReplyAsync(ChatThread thread, string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return ReplyResult.Failed;
+        if (thread.PhoneKey != null && PhoneReply != null && await PhoneReply(thread, text))
+        {
+            AddMine(thread, text);
+            App.Log($"chat reply → {thread.App}/{thread.Title}: through the phone");
+            return ReplyResult.SentInline;
+        }
         var last = thread.Messages.LastOrDefault(m => !m.Mine)?.Text ?? "";
         var result = await Task.Run(() =>
         {

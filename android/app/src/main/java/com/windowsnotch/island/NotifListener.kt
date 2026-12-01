@@ -198,6 +198,8 @@ object Notifs {
         main.post {
             val chat = if (isChat) upsertChat(pkg, app, title, text, style, replyAction, icon, avatar) else null
             Island.post(IslandEvent.Notification(chat?.app ?: app, chat?.title ?: title, text.replace('\n', ' '), icon, chat, pkg))
+            // and to the linked PC (chats can be answered from there)
+            PcLink.notification(chat?.app ?: app, chat?.title ?: title, text, chat?.key, chat?.canReply == true)
         }
     }
 

@@ -169,6 +169,7 @@ private fun Setup(
         } else {
             Step(2, "Allow media & notifications", "Lets the island show what's playing (artwork, controls, lyrics) and pop up your notifications.", listenerOn, "Open Notification access", openListener)
         }
+        PcLinkCard()
         if (Device.lite) Text(
             "Lite mode is on for this phone (${"%.1f".format(Device.ramGb)} GB of memory): lighter animations, smaller pictures, and the music player only loads when you play a song.",
             color = Faint, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp),
@@ -258,6 +259,78 @@ private fun Setup(
 
         Spacer(Modifier.height(8.dp))
         Text("Tap the island to open it · tap outside to close · the eyes react to notifications, volume and your charger.", color = Faint, fontSize = 12.sp)
+    }
+}
+
+/** 💻 Link with your PC: find the PC on this Wi-Fi, type the code it shows, done. */
+@Composable
+private fun PcLinkCard() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var paired by androidx.compose.runtime.remember { mutableStateOf(PcLink.paired(ctx)) }
+    var searching by androidx.compose.runtime.remember { mutableStateOf(false) }
+    var found by androidx.compose.runtime.remember { mutableStateOf<List<PcLink.FoundPc>?>(null) }
+    var chosen by androidx.compose.runtime.remember { mutableStateOf<PcLink.FoundPc?>(null) }
+    var manual by androidx.compose.runtime.remember { mutableStateOf("") }
+    var code by androidx.compose.runtime.remember { mutableStateOf("") }
+    var msg by androidx.compose.runtime.remember { mutableStateOf("") }
+    val main = androidx.compose.runtime.remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+    @Composable
+    fun Btn(label: String, primary: Boolean = true, onClick: () -> Unit) = Box(
+        Modifier.padding(top = 10.dp, end = 8.dp).clip(RoundedCornerShape(12.dp)).background(if (primary) Color.White else Color(0x26FFFFFF))
+            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+    ) { Text(label, color = if (primary) Color.Black else Fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+
+    @Composable
+    fun Field(value: String, hint: String, onChange: (String) -> Unit) = Box(
+        Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF24242B)).padding(12.dp),
+    ) {
+        if (value.isEmpty()) Text(hint, color = Faint, fontSize = 14.sp)
+        androidx.compose.foundation.text.BasicTextField(
+            value = value, onValueChange = onChange, singleLine = true,
+            textStyle = androidx.compose.ui.text.TextStyle(color = Fg, fontSize = 15.sp),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(Fg), modifier = Modifier.fillMaxWidth(),
+        )
+    }
+
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("💻  Link with your PC", color = Fg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (paired) Text(when (PcLink.state) { "connected" -> "Connected"; "connecting" -> "Looking…"; else -> "Paired" },
+                color = if (PcLink.state == "connected") Green else Dim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+        if (paired) {
+            Text("Linked with ${PcLink.pcName.ifBlank { "your PC" }}. Your battery and notifications show on the PC; it can ring this phone, " +
+                "send you links and files, and send chat messages through the phone. Share anything → \"Send to PC\".", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            Btn("Unpair", primary = false) { PcLink.unpair(ctx); paired = false; found = null; chosen = null; msg = "" }
+            return@Column
+        }
+        Text("Windows Notch on your PC: Control → Phone shows a 6-digit code. Same Wi-Fi for both.", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        val pc = chosen
+        if (pc == null) {
+            Btn(if (searching) "Looking for your PC…" else "Find my PC") {
+                if (searching) return@Btn
+                searching = true; msg = ""
+                kotlin.concurrent.thread { val r = PcLink.discover(); main.post { found = r; searching = false; if (r.isEmpty()) msg = "No PC found. Is the notch running on it, with Control → Phone open? You can also type its address." } }
+            }
+            found?.forEach { f -> Btn("${f.name}  ·  ${f.host}", primary = false) { chosen = f } }
+            if (found?.isEmpty() == true) {
+                Field(manual, "PC address, e.g. 192.168.1.20") { manual = it.trim() }
+                if (manual.count { it == '.' } == 3) Btn("Use this address", primary = false) { chosen = PcLink.FoundPc(manual, manual, PcLink.PORT) }
+            }
+        } else {
+            Text("Code shown on ${pc.name}:", color = Fg, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+            Field(code, "6-digit code") { code = it.filter { c -> c.isDigit() }.take(6) }
+            Row {
+                Btn("Link") {
+                    if (code.length != 6) { msg = "Type the 6 digits shown on the PC."; return@Btn }
+                    msg = "Linking…"
+                    PcLink.pair(ctx, pc, code) { err -> if (err == null) { paired = true; msg = "" } else msg = err }
+                }
+                Btn("Back", primary = false) { chosen = null; code = "" }
+            }
+        }
+        if (msg.isNotEmpty()) Text(msg, color = Color(0xFFFF9F0A), fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
 

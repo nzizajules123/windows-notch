@@ -173,6 +173,28 @@ object ChatAI {
             "Tip: saving their phone number (WhatsApp) or Instagram username with remember_contact lets me open the right chat next time."
     }
 
+    /**
+     * A message the PC's AI asks the phone to send. The user already heard it and said yes on the PC, so it goes out:
+     * through the chat's notification Reply, else WhatsApp / Instagram open with it ready. Starts with "I don't know"
+     * when the phone can't place the person (the PC then tries its own ways).
+     */
+    fun deliverFromPc(ctx: Context, who: String, nickname: String, text: String, app: String, instagram: String?, phone: String?): String {
+        if (text.isBlank()) return "The message is empty."
+        var (k, t) = resolve(ctx, nickname.ifBlank { who }, app)
+        if (t == null && nickname.isNotBlank()) t = resolve(ctx, who, app).second
+        val name = k?.name ?: who
+        if (t != null && t.canReply && Chats.reply(ctx, t, text)) { Island.react(EyeMood.Happy, 1000); return "Sent to $name on ${t.app}." }
+        val ph = phone ?: k?.phone
+        val ig = instagram ?: k?.instagram
+        copy(ctx, text)
+        fun open(u: String) = runCatching { (IslandService.instance ?: ctx).startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        if (ph != null && (app.isBlank() || app.equals("WhatsApp", true)) && open("https://wa.me/${ph.filter { it.isDigit() }}?text=" + Uri.encode(text)))
+            return "Opened WhatsApp on the phone with the message to $name typed in: the user presses send on the phone."
+        if (ig != null && open("https://ig.me/m/" + Uri.encode(ig)))
+            return "Opened the Instagram chat with @$ig on the phone and copied the message: the user pastes it and presses send there."
+        return "I don't know how to reach $name from the phone (no recent chat from them, no WhatsApp number or Instagram username saved)."
+    }
+
     private fun copy(ctx: Context, text: String) = runCatching {
         ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Notch", text))
     }
