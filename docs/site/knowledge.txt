@@ -1,0 +1,70 @@
+Notch is a free, open-source (MIT) "Dynamic Island" for Windows 10/11, Android and Linux, made by nzizajules123.
+Website: https://nzizajules123.github.io/windows-notch · Code and downloads: https://github.com/nzizajules123/windows-notch
+
+THE PILL: a small pill with living eyes at the top-center of the screen. It shows the time, the battery, the eyes
+(they blink, glance around, react to notifications, charging and volume, and can be poked or winked at), and while
+music plays the album cover, an equalizer and the current lyric line. Hover it to open the control center.
+
+TABS (Windows): Media (cover, seekable progress, previous/play/next, karaoke lyrics from LRCLIB, live captions),
+Chats (WhatsApp, Instagram, Telegram, Messenger… collected from notifications; reply from the notch through the
+notification's own reply box), Search (YouTube songs that play right inside the notch), Activity (Claude Code / ChatGPT /
+VS Code progress), Alerts (every notification, "View all" stack), To-do (plain-words tasks like "call mom at 5pm" with
+reminders), Apps (every open window: switch or close), Shelf (drop files to keep them), Control (lock, sleep, restart,
+shut down with a cancellable countdown, gestures, claps, settings).
+
+VOICE AI ("Talk with Notch", Gemini Live, speech to speech): click the mic, press Ctrl+Alt+T, clap four times, or say
+"Hey <its name>". It answers out loud with captions. It needs a free Gemini API key from aistudio.google.com, stored
+encrypted on the PC only. It learns your name, takes a name you give it, remembers your hobbies, earlier chats and notes.
+Things you can say: "open VS Code", "close Chrome", "play Calm Down by Rema", "pause", "what's playing?",
+"search the web for…", "open github.com", "remind me to call mom at 5pm", "lock my PC", "put on privacy",
+"write a letter to my landlord and save it on my Desktop" (Word file), "open my CV" (finds files on Desktop, Documents,
+Downloads, Pictures, OneDrive, other drives, recent files), "what's this error?" (looks at the screen), "turn the volume
+down", "brightness 60", "Wi-Fi off", "Bluetooth on", "dark mode", "open Bluetooth settings", "Task Manager",
+"snap Chrome to the left", "show the desktop", "type … in WhatsApp", "press ctrl+s", "read what I copied",
+"take a screenshot", "why is my PC slow?" (CPU, memory, disks, top apps), "Chrome is frozen, force close it",
+"install VLC" (winget, after confirming), "restart / shut down / sleep / sign out" (behind a countdown; "cancel!"),
+"empty the recycle bin" (only after you say yes), "goodbye / stop / switch off" ends the chat.
+It never sends a message or does anything irreversible without reading it back and getting a yes.
+When you switch it off it stays off.
+
+WATCH AND HELP: "watch my screen while I code" — it checks the screen every few seconds (only when it changed) and
+speaks up when something is clearly wrong, e.g. "line 10: the bracket after sum(numbers isn't closed". It ignores
+minor things, never repeats itself, pauses while locked and stops after an hour (or the time you say).
+
+CHATS FOR YOU: give people nicknames ("Mama is Mukamana Alice on WhatsApp"), then "tell Mama I'll be late". It reads
+the message back and sends it only after "yes": through the notification reply (any personal account), or it opens
+WhatsApp with the message typed in / Instagram with it copied. Instagram Business/Creator accounts can also connect
+Instagram's official API with a token from their own Meta app.
+
+PHONE ↔ PC LINK (Windows + Android, same Wi-Fi): pair once with a 6-digit code (PC: Control → Phone; phone: Notch Island
+→ Link with your PC). The phone's battery and notifications show on the PC; phone chats can be answered from the PC;
+"find my phone" rings it loudly for 30 s even on silent; files and links go both ways (Share → Send to PC); the PC's AI
+can message people through the phone's WhatsApp. Local network only, keyed, nothing goes through the internet.
+
+HEALTHY BREAKS: optional; after 2 hours of use a 5-minute break screen covers the PC and can't be skipped (emergency
+only: hold Ctrl+Shift+E for 5 s). The AI keeps you company. You can ask for a break of any length now or later.
+
+OTHER (Windows): camera hand gestures (fist = lock, open palm = restart, with countdown), clap control (2 claps lock,
+3 restart, 4 talk), privacy screen, standby clock with lyrics, charging animations, volume/brightness/Wi-Fi HUDs,
+ElevenLabs or Windows voice for the eyes, automatic updates from GitHub (checked against SHA-256), hides in full screen.
+
+ANDROID ("Notch Island", Android 8+): an island around the front camera hole, the 3D eyes, media with lyrics,
+notifications and chats with replies, to-dos, YouTube search playing inside the island, clap control, the same voice AI
+(also controls the phone: volume, flashlight, settings, screenshots, alarms, timers, dialer, phone health), privacy
+screen, breaks, automatic updates. Works on 2 GB Android Go phones like the Tecno Pop 10C with an automatic lite mode
+(on Go phones music and notifications come through the accessibility service, no Notification access needed).
+Install: download the APK from GitHub Releases, then Settings → Accessibility → Notch Island → On (Android 13+:
+App info → ⋮ → Allow restricted settings first).
+
+LINUX ("Notch for Linux", Python + GTK 3): Ubuntu, Debian, Fedora, Arch, openSUSE; GNOME, KDE, XFCE… Media with lyrics,
+to-dos, open apps, the same voice AI, breaks, claps, updates. Install: download NotchLinux-v*.tar.gz, unpack,
+run "bash install.sh".
+
+INSTALL ON WINDOWS: download the zip from https://github.com/nzizajules123/windows-notch/releases/latest, unzip, run
+WindowsNotch.exe. If Windows says "Windows protected your PC" (the app isn't code-signed yet), click More info →
+Run anyway. Then add a free Gemini key in Control → voice setup to talk with it. Updates install themselves.
+
+PRIVACY: no account, no ads, no tracking. Keys are encrypted on the device. The wake word and claps are detected
+offline; nothing is recorded. Screenshots go to Gemini only when you ask about your screen or turn on watch mode.
+
+COST: Notch is free. The Gemini API has a free tier that's enough for personal use.
