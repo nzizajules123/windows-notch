@@ -1,7 +1,11 @@
 # Windows Notch
 
-A Dynamic-Island-style notch for Windows 11: a small black pill at the top-center of the screen
-that expands on hover into a control center.
+A Dynamic-Island-style notch for Windows 10 / 11 (plus Android and Linux): a small pill with living eyes at the
+top-center of the screen that expands on hover into a control center — and a voice AI you can talk to that opens apps,
+finds files, explains errors on your screen, messages friends and finds your phone.
+
+**🌐 Website: https://nzizajules123.github.io/windows-notch** · **⬇ [Download](../../releases/latest)** · Free and open
+source ([MIT license](LICENSE)).
 
 ## What it does
 

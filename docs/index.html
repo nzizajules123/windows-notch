@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Notch: a free Dynamic Island for Windows, Android and Linux that you can talk to. It opens apps, finds files, explains errors on your screen, messages friends and finds your phone.">
+<meta property="og:title" content="Notch: the island that helps">
+<meta property="og:description" content="A free Dynamic Island for Windows, Android and Linux with a voice AI that gets things done.">
+<meta property="og:image" content="https://nzizajules123.github.io/windows-notch/screenshots/3-media.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='18' width='56' height='28' rx='14' fill='%230f0f15'/%3E%3Cellipse cx='26' cy='32' rx='5' ry='6' fill='white'/%3E%3Cellipse cx='38' cy='32' rx='5' ry='6' fill='white'/%3E%3C/svg%3E">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0;font-size:14px} img{max-width:100%} [hidden]{display:none!important}</style>
+<title>Notch — the island that helps</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a "screen top" hero with the live notch, then voice lines, features with real screenshots, platforms, privacy, install */
+:root {
+  --bg: #eef0f6;          /* a pale desktop wallpaper */
+  --bg-2: #e3e6f0;
+  --surface: #ffffff;
+  --fg: #171923;
+  --muted: #5b6072;
+  --line: #d5d9e5;
+  --accent: #d9366f;      /* the pink the notch takes from album art */
+  --accent-soft: #fbe3ec;
+  --glass: #0f0f15;       /* the notch itself, the same in both themes */
+  --glass-fg: #f5f5f7;
+  --ok: #1f9d55;
+  --display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11131a; --bg-2: #171a23; --surface: #1b1e28; --fg: #eceef4; --muted: #9aa0b3; --line: #2a2e3b;
+  --accent: #ff5f99; --accent-soft: #3a1c29; --ok: #3ccf7a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11131a; --bg-2: #171a23; --surface: #1b1e28; --fg: #eceef4; --muted: #9aa0b3; --line: #2a2e3b;
+  --accent: #ff5f99; --accent-soft: #3a1c29; --ok: #3ccf7a; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.12; margin: 0; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); }
+h3 { font-size: 1.15rem; letter-spacing: -0.01em; }
+p { margin: 0; }
+a { color: inherit; }
+.eyebrow { font: 600 0.75rem/1 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+section { padding-block: clamp(56px, 9vw, 104px); }
+:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+
+/* ---------- hero: the top of a screen, with the real thing living in it ---------- */
+.hero { margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
+  background: radial-gradient(1200px 500px at 70% -10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%), var(--bg-2);
+  border-bottom: 1px solid var(--line); }
+.stage { position: relative; height: 260px; display: flex; justify-content: center; }
+.notch { position: relative; height: 46px; width: 300px; background: var(--glass); color: var(--glass-fg); border-radius: 23px;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 16px; cursor: pointer; overflow: hidden;
+  box-shadow: 0 10px 30px rgba(10, 10, 20, .28), inset 0 0 0 1px rgba(255,255,255,.08);
+  transition: width .5s cubic-bezier(.2,.9,.25,1.15), height .5s cubic-bezier(.2,.9,.25,1.15), border-radius .5s; }
+.notch::before { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, rgba(217,54,111,.42), transparent 55%); pointer-events: none; }
+.notch .time { font: 700 14px var(--body); position: relative; }
+.notch .art { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #f7a541, #d9366f 60%, #5b2a86); position: relative; }
+.left { display: flex; align-items: center; gap: 10px; }
+.eyes { display: flex; gap: 7px; position: relative; }
+.eye { width: 13px; height: 15px; background: #fff; border-radius: 50%; position: relative; animation: blink 4.6s infinite; transform-origin: center; }
+.eye::after { content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #15151c; top: 5px; left: 3.5px;
+  transform: translate(var(--lx, 0px), var(--ly, 0px)); transition: transform .35s ease; }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
+.bars { display: flex; gap: 3px; align-items: flex-end; height: 16px; position: relative; }
+.bars i { width: 3.5px; border-radius: 2px; background: #ff7aa8; animation: eq 1s ease-in-out infinite alternate; }
+.bars i:nth-child(2) { animation-duration: .7s; } .bars i:nth-child(3) { animation-duration: 1.2s; } .bars i:nth-child(4) { animation-duration: .85s; }
+@keyframes eq { from { height: 4px; } to { height: 16px; } }
+.panel { position: absolute; inset: 58px 18px 16px; opacity: 0; transform: translateY(-6px); transition: opacity .25s .1s, transform .35s .1s; display: grid; grid-template-columns: 88px 1fr; gap: 16px; align-items: center; pointer-events: none; }
+.panel .cover { width: 88px; height: 88px; border-radius: 18px; background: linear-gradient(135deg, #f7a541, #d9366f 60%, #5b2a86); box-shadow: 0 8px 24px rgba(217,54,111,.45); }
+.panel b { display: block; font: 700 15px var(--display); }
+.panel small { color: rgba(245,245,247,.6); font-size: 12.5px; }
+.prog { height: 4px; border-radius: 2px; background: rgba(255,255,255,.14); margin: 12px 0 8px; overflow: hidden; }
+.prog i { display: block; height: 100%; width: 38%; background: #ff7aa8; animation: prog 30s linear infinite; }
+@keyframes prog { to { width: 100%; } }
+.lyric { font: 600 13px var(--body); color: #fff; }
+.lyric span { color: rgba(245,245,247,.45); font-weight: 500; }
+.notch.open { width: min(560px, calc(100vw - 32px)); height: 200px; border-radius: 30px; align-items: flex-start; padding-top: 10px; }
+.notch.open .panel { opacity: 1; transform: none; }
+.bubble { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); background: var(--glass); color: var(--glass-fg); font: 500 13.5px var(--body);
+  padding: 9px 14px; border-radius: 14px; white-space: nowrap; box-shadow: 0 8px 22px rgba(10,10,20,.25); transition: opacity .3s; }
+.bubble.gone { opacity: 0; }
+.hint { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); font: 500 12.5px var(--body); color: var(--muted); white-space: nowrap; }
+.hero-copy { display: grid; gap: 22px; padding-block: 8px 72px; max-width: 760px; }
+.hero h1 { font-size: clamp(2.2rem, 5.4vw, 4rem); font-weight: 800; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.lede { font-size: clamp(1.05rem, 1.6vw, 1.22rem); color: var(--muted); max-width: 62ch; }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 20px; border-radius: 14px; font: 600 15px var(--body); text-decoration: none;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg); transition: transform .15s, border-color .15s; }
+.btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+.btn.primary { background: var(--glass); color: var(--glass-fg); border-color: var(--glass); }
+.btn small { font-weight: 500; opacity: .65; }
+.free { font-size: 13.5px; color: var(--muted); }
+
+/* ---------- say it ---------- */
+.say { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 64px); align-items: start; }
+.say .intro { display: grid; gap: 16px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); }
+.say .intro p { color: var(--muted); }
+.lines { display: grid; gap: 10px; }
+.line { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.line q { font: 500 14.5px/1.45 var(--mono); quotes: "“" "”"; }
+.line span { font-size: 14px; color: var(--muted); }
+.line span::before { content: "→ "; color: var(--accent); font-weight: 600; }
+
+/* ---------- features ---------- */
+.feats { display: grid; gap: clamp(48px, 7vw, 88px); margin-top: 40px; }
+.feat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.feat:nth-child(even) .shot { order: -1; }
+.feat .txt { display: grid; gap: 12px; }
+.feat .txt p { color: var(--muted); }
+.feat ul { margin: 4px 0 0; padding-left: 1.1em; color: var(--muted); display: grid; gap: 4px; }
+.shot { border-radius: 18px; overflow: hidden; background: #3b4252; border: 1px solid var(--line); aspect-ratio: 780 / 400; max-width: 100%; }
+.shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+.shot.drawn { display: grid; place-items: center; padding: 22px; background: linear-gradient(160deg, #262a36, #161821); }
+.code { width: 100%; max-width: 460px; font: 13px/1.7 var(--mono); color: #d7dae3; background: #1b1d24; border-radius: 12px; padding: 14px 16px; overflow-x: auto; }
+.code .n { color: #6b7080; margin-right: 12px; }
+.code .err { background: rgba(255,90,90,.16); display: block; margin-inline: -16px; padding-inline: 16px; }
+.code .say-it { display: block; margin-top: 12px; font: 500 13px var(--body); color: #fff; background: var(--glass); border-radius: 12px; padding: 9px 12px; }
+.phone-link { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; width: 100%; max-width: 460px; color: #e9ebf2; font: 500 13px var(--body); }
+.dev { background: #1b1d24; border-radius: 14px; padding: 14px; display: grid; gap: 8px; }
+.dev b { font: 700 13px var(--display); }
+.dev div { background: rgba(255,255,255,.06); border-radius: 9px; padding: 7px 9px; font-size: 12.5px; }
+.wire { display: grid; gap: 6px; justify-items: center; color: #ff7aa8; font: 500 11px var(--mono); }
+
+/* ---------- platforms ---------- */
+.plats { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 32px; }
+.plat { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 10px; align-content: start; }
+.plat p { color: var(--muted); font-size: 14.5px; }
+.plat .tag { justify-self: start; font: 600 11.5px var(--body); letter-spacing: .04em; padding: 4px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+.plat a.dl { font-weight: 600; color: var(--accent); text-decoration: none; }
+.plat a.dl:hover { text-decoration: underline; }
+
+/* ---------- privacy + install ---------- */
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: clamp(28px, 5vw, 56px); }
+.checks { display: grid; gap: 12px; margin-top: 20px; }
+.check { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; color: var(--muted); }
+.check::before { content: "✓"; color: var(--ok); font-weight: 700; }
+.check b { color: var(--fg); font-weight: 600; }
+.steps { counter-reset: s; display: grid; gap: 14px; margin-top: 20px; }
+.step { counter-increment: s; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; color: var(--muted); }
+.step::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--glass); color: var(--glass-fg); display: grid; place-items: center; font: 700 13px var(--display); }
+.step b { color: var(--fg); font-weight: 600; }
+.step code { font: 13px var(--mono); background: var(--bg-2); padding: 1px 6px; border-radius: 6px; }
+footer { border-top: 1px solid var(--line); padding-block: 36px 48px; color: var(--muted); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
+
+@media (max-width: 760px) {
+  .say, .feat { grid-template-columns: minmax(0, 1fr); }
+  .say .intro { position: static; }
+  .feat:nth-child(even) .shot { order: 0; }
+  .stage { height: 290px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="stage">
+      <div class="notch" id="notch" role="button" tabindex="0" aria-label="Notch demo: tap or hover to open">
+        <div class="left"><div class="art"></div><span class="time" id="time">19:46</span></div>
+        <div class="eyes" aria-hidden="true"><i class="eye"></i><i class="eye"></i></div>
+        <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="panel" aria-hidden="true">
+          <div class="cover"></div>
+          <div>
+            <b>Die With A Smile</b>
+            <small>Lady Gaga, Bruno Mars · YouTube</small>
+            <div class="prog"><i></i></div>
+            <p class="lyric"><span>I just woke up from a dream</span><br>And I don't know what it all means</p>
+          </div>
+        </div>
+      </div>
+      <div class="bubble" id="bubble">Hey Alex 👋 Your PC is slow — Chrome is using 2.4 GB</div>
+      <p class="hint">Hover or tap the notch — that's the real thing, sitting at the top of your screen</p>
+    </div>
+    <div class="hero-copy">
+      <span class="eyebrow">Free · open source · Windows, Android, Linux</span>
+      <h1>A little island at the top of your screen that <em>listens, sees and gets things done.</em></h1>
+      <p class="lede">Notch puts your music, chats, to-dos and a voice AI in one small pill with living eyes. Talk to it and it opens apps, finds your files, fixes your PC, messages your friends, watches your code for errors and finds your phone.</p>
+      <div class="ctas">
+        <a class="btn primary" href="https://github.com/nzizajules123/windows-notch/releases/latest" target="_blank" rel="noopener">Download for Windows <small>10 / 11</small></a>
+        <a class="btn" href="https://github.com/nzizajules123/windows-notch/releases/tag/android-v1.10.0" target="_blank" rel="noopener">Android <small>APK</small></a>
+        <a class="btn" href="https://github.com/nzizajules123/windows-notch/releases/tag/linux-v1.1.1" target="_blank" rel="noopener">Linux</a>
+      </div>
+      <p class="free">No account. No ads. The voice AI uses a free Gemini key that stays on your device.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="wrap say">
+      <div class="intro">
+        <span class="eyebrow">Just say it</span>
+        <h2>Talk to it like a friend who can use your computer.</h2>
+        <p>Click the mic, press Ctrl+Alt+T, clap four times or say “Hey” and its name. It answers out loud, does the thing, and tells you what it did. Anything you can't undo, it asks first.</p>
+      </div>
+      <div class="lines">
+        <div class="line"><q>Open my CV.</q><span>finds it in Documents, Downloads or OneDrive and opens it</span></div>
+        <div class="line"><q>What's this error?</q><span>looks at your screen and explains it, with the fix</span></div>
+        <div class="line"><q>Tell Mama I'll be home late.</q><span>reads the message back, sends it on WhatsApp after your “yes”</span></div>
+        <div class="line"><q>Why is my PC so slow?</q><span>checks CPU, memory and disk, names the app eating them</span></div>
+        <div class="line"><q>Where's my phone?</q><span>rings it loudly, even on silent</span></div>
+        <div class="line"><q>Play some lofi and snap VS Code left.</q><span>plays it inside the notch, arranges your windows</span></div>
+        <div class="line"><q>Remind me to call the bank at 3.</q><span>adds the to-do, and talks to you when it's due</span></div>
+        <div class="line"><q>Write a letter to my landlord and save it on my Desktop.</q><span>writes the whole letter as a Word file</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background: var(--bg-2); border-block: 1px solid var(--line);">
+    <div class="wrap">
+      <span class="eyebrow">What it does</span>
+      <h2 style="margin-top: 12px;">Small on the outside. Busy on the inside.</h2>
+      <div class="feats">
+        <article class="feat">
+          <div class="txt">
+            <h3>Your music, with lyrics in the pill</h3>
+            <p>Whatever plays in Spotify, Chrome, YouTube or VLC shows with its cover, a progress bar and karaoke lyrics. Search a song and it plays right inside the notch.</p>
+          </div>
+          <figure class="shot" style="margin: 0;"><img src="screenshots/3-media.png" alt="The open notch showing a song with cover art, progress bar and synced lyrics"></figure>
+        </article>
+        <article class="feat">
+          <div class="txt">
+            <h3>Watch and help</h3>
+            <p>Say “watch my screen while I code” and it keeps an eye out. When something breaks, it tells you what and where. It stays quiet when nothing's wrong and never repeats itself.</p>
+          </div>
+          <div class="shot drawn">
+            <pre class="code"><span class="n">10</span>total = sum(numbers
+<span class="n">11</span>return total / len(numbers)
+<span class="err"><span class="n">  </span>SyntaxError: '(' was never closed</span><span class="say-it">👀 Line 10: the bracket after sum(numbers isn't closed.</span></pre>
+          </div>
+        </article>
+        <article class="feat">
+          <div class="txt">
+            <h3>Chats you can answer by voice</h3>
+            <p>WhatsApp, Instagram and Telegram messages collect in the notch. Give people nicknames, then say “tell Bro the match starts at 8”. It reads the message back and only sends it after you say yes.</p>
+          </div>
+          <figure class="shot" style="margin: 0;"><img src="screenshots/10-chats.png" alt="The Chats tab with conversations from WhatsApp and Instagram"></figure>
+        </article>
+        <article class="feat">
+          <div class="txt">
+            <h3>Your phone and PC, linked</h3>
+            <p>Pair once with a 6-digit code. Your phone's battery and notifications show on the PC, files and links go both ways, and “find my phone” makes it ring. It all stays on your home Wi-Fi.</p>
+          </div>
+          <div class="shot drawn">
+            <div class="phone-link">
+              <div class="dev"><b>💻 PC</b><div>📱 Phone · 62%</div><div>WhatsApp · Mama: coming home?</div></div>
+              <div class="wire">Wi-Fi<br>⇄</div>
+              <div class="dev"><b>📱 Phone</b><div>📥 report.pdf from PC</div><div>🔔 Ringing…</div></div>
+            </div>
+          </div>
+        </article>
+        <article class="feat">
+          <div class="txt">
+            <h3>To-dos that talk back, and breaks you can't skip</h3>
+            <p>Type “stretch in 20 min” or say it. When it's due, the notch tells you and offers ideas. Turn on healthy breaks and it covers the screen for 5 minutes every 2 hours, and keeps you company while you rest.</p>
+          </div>
+          <figure class="shot" style="margin: 0;"><img src="screenshots/17-todo.png" alt="The To-do tab with tasks and reminder times"></figure>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <span class="eyebrow">Works where you work</span>
+      <h2 style="margin-top: 12px;">One notch, on the devices you already have.</h2>
+      <div class="plats">
+        <div class="plat"><span class="tag">WINDOWS 10 / 11</span><h3>Windows Notch</h3><p>The full version: voice AI that controls the PC, watch-and-help, chats, media, shelf, gestures and claps.</p><a class="dl" href="https://github.com/nzizajules123/windows-notch/releases/latest" target="_blank" rel="noopener">Download →</a></div>
+        <div class="plat"><span class="tag">ANDROID 8+</span><h3>Notch Island</h3><p>An island around your front camera. Runs on 2 GB Android Go phones like the Tecno Pop 10C, with a lite mode that saves memory.</p><a class="dl" href="https://github.com/nzizajules123/windows-notch/releases/tag/android-v1.10.0" target="_blank" rel="noopener">Download APK →</a></div>
+        <div class="plat"><span class="tag">UBUNTU · FEDORA · ARCH</span><h3>Notch for Linux</h3><p>Python + GTK on GNOME, KDE, XFCE and others, with the same voice AI, media and to-dos.</p><a class="dl" href="https://github.com/nzizajules123/windows-notch/releases/tag/linux-v1.1.1" target="_blank" rel="noopener">Download →</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background: var(--bg-2); border-block: 1px solid var(--line);">
+    <div class="wrap two">
+      <div>
+        <span class="eyebrow">Private by design</span>
+        <h2 style="margin-top: 12px;">Your keys and your life stay on your device.</h2>
+        <div class="checks">
+          <p class="check"><span><b>No account, no tracking.</b> Nothing is collected about you.</span></p>
+          <p class="check"><span><b>Keys are encrypted</b> on your PC and never leave it except to talk to Gemini.</span></p>
+          <p class="check"><span><b>Nothing is recorded.</b> The wake word and claps are detected offline.</span></p>
+          <p class="check"><span><b>It asks before it acts</b> on anything you can't undo: sending a message, emptying the bin, restarting.</span></p>
+          <p class="check"><span><b>The phone link never leaves your Wi-Fi,</b> and only your paired phone can connect.</span></p>
+        </div>
+      </div>
+      <div>
+        <span class="eyebrow">Get started</span>
+        <h2 style="margin-top: 12px;">Running in two minutes.</h2>
+        <div class="steps">
+          <p class="step"><span><b>Download</b> the zip for Windows, unzip it and run <code>WindowsNotch.exe</code>. If Windows says “protected your PC”, click <b>More info → Run anyway</b>.</span></p>
+          <p class="step"><span><b>Get a free Gemini key</b> at aistudio.google.com → Get API key, and paste it in the notch's voice setup.</span></p>
+          <p class="step"><span><b>Say hi.</b> Click the mic or press Ctrl+Alt+T. It will ask your name and what you'd like to call it.</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Notch is free and open source (MIT license).</span>
+    <a href="https://github.com/nzizajules123/windows-notch" target="_blank" rel="noopener">github.com/nzizajules123/windows-notch</a>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const notch = document.getElementById("notch");
+  const bubble = document.getElementById("bubble");
+  const set = open => { notch.classList.toggle("open", open); bubble.classList.add("gone"); };
+  notch.addEventListener("mouseenter", () => set(true));
+  notch.addEventListener("mouseleave", () => set(false));
+  notch.addEventListener("click", () => set(!notch.classList.contains("open")));
+  notch.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); set(!notch.classList.contains("open")); } });
+  setTimeout(() => bubble.classList.add("gone"), 6500);
+  // the eyes glance around, like the real ones
+  const eyes = notch.querySelectorAll(".eye");
+  setInterval(() => {
+    const x = (Math.random() * 6 - 3).toFixed(1) + "px", y = (Math.random() * 3 - 1.5).toFixed(1) + "px";
+    eyes.forEach(e => { e.style.setProperty("--lx", x); e.style.setProperty("--ly", y); });
+  }, 2200);
+  const t = document.getElementById("time");
+  const tick = () => { const d = new Date(); t.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+  tick(); setInterval(tick, 20000);
+})();
+</script>
+
+</body>
+</html>
