@@ -4,7 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
+
 using System.Windows.Media.Media3D;
 
 namespace WindowsNotch.UI;
@@ -13,17 +13,16 @@ namespace WindowsNotch.UI;
 /// Jango, the notch's 3D companion (the same character as on the website): a glossy head with big eyes, pink
 /// headphones and a glowing antenna, sitting beside the pill. He looks at your mouse, blinks, talks while the voice AI
 /// speaks, listens and thinks, jumps at notifications, dances to music and dozes when you're away.
-/// Built with WPF 3D, drawn at twice the size and scaled down for smooth edges; clicks go through everywhere but him.
+/// Built with WPF 3D and drawn by the graphics card (never in software on the UI thread, which made the whole notch lag);
+/// clicks go through everywhere but him.
 /// </summary>
 public sealed class JangoWindow : Window
 {
     public enum Activity { Idle, Listening, Thinking, Talking }
 
     private const double Size = 104;           // on screen (DIPs)
-    private const int Render = 208;            // drawn at 2× for smooth edges
-    private readonly Viewport3D _view = new() { Width = Render, Height = Render, ClipToBounds = false };
-    private readonly Image _image = new() { Width = Size, Height = Size, Stretch = Stretch.Fill };
-    private readonly RenderTargetBitmap _rtb = new(Render, Render, 96, 96, PixelFormats.Pbgra32);
+    private readonly Viewport3D _view = new() { Width = Size, Height = Size, ClipToBounds = false };
+    private readonly System.Windows.Threading.DispatcherTimer _tick = new() { Interval = TimeSpan.FromMilliseconds(50) };   // 20 fps (a third of the cost of 30); Background priority: clicks and the notch go first
 
     private readonly Transform3DGroup _root = new();
     private readonly AxisAngleRotation3D _yaw = new(new Vector3D(0, 1, 0), 0), _pitch = new(new Vector3D(1, 0, 0), 0), _roll = new(new Vector3D(0, 0, 1), 0);
@@ -33,7 +32,8 @@ public sealed class JangoWindow : Window
     private readonly TranslateTransform3D[] _pupil = { new(), new() };
     private readonly ScaleTransform3D _mouthScale = new(1, 0.05, 1);
     private readonly ScaleTransform3D _smileScale = new(1, 1, 1);
-    private readonly EmissiveMaterial _bulbGlow = new(new SolidColorBrush(Color.FromRgb(0xFF, 0x4F, 0x8F)));
+    private readonly SolidColorBrush _bulbBrush = new(Color.FromRgb(0xFF, 0x4F, 0x8F));
+    private readonly EmissiveMaterial _bulbGlow;
     private GeometryModel3D? _mouthModel, _smileModel;
     // made once (not per frame): an open mouth glows pink so it reads on his dark face
     private static readonly Material Hidden = Frozen(new DiffuseMaterial(Brushes.Transparent));
@@ -46,7 +46,7 @@ public sealed class JangoWindow : Window
 
     private readonly Func<Rect?> _anchor;      // where the pill is, in screen DIPs (null = hide)
     private readonly Random _rng = new();
-    private DateTime _last = DateTime.Now, _blinkAt = DateTime.Now.AddSeconds(2), _moodUntil, _jumpAt = DateTime.MinValue, _lastFrame;
+    private DateTime _last = DateTime.Now, _blinkAt = DateTime.Now.AddSeconds(2), _moodUntil, _jumpAt = DateTime.MinValue;
     private double _blink, _yawNow, _pitchNow, _rollNow, _open, _lookX, _lookY, _x = double.NaN, _y = double.NaN;
     private string _mood = "";
 
@@ -62,13 +62,12 @@ public sealed class JangoWindow : Window
         WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
         Topmost = true; ShowInTaskbar = false; ShowActivated = false; ResizeMode = ResizeMode.NoResize;
         Width = Size + 8; Height = Size + 8; Left = -400; Top = -400;
-        RenderOptions.SetBitmapScalingMode(_image, BitmapScalingMode.HighQuality);
-        _image.Source = _rtb;
-        _image.Cursor = Cursors.Hand;
-        _image.ToolTip = "Jango · click to talk";
-        Content = new Grid { Children = { _image } };
+        _bulbGlow = new EmissiveMaterial(_bulbBrush);
+        _view.Cursor = Cursors.Hand;
+        _view.ToolTip = "Jango · click to talk";
+        Content = new Grid { Children = { _view } };
         Build();
-        _image.MouseLeftButtonUp += (_, _) => { React("happy"); Clicked?.Invoke(); };
+        _view.MouseLeftButtonUp += (_, _) => { React("happy"); Clicked?.Invoke(); };
         SourceInitialized += (_, _) =>
         {
             // a tool window that never takes focus (like the notch itself)
@@ -76,8 +75,10 @@ public sealed class JangoWindow : Window
             var ex = Native.GetWindowLongPtr(h, Native.GWL_EXSTYLE).ToInt64();
             Native.SetWindowLongPtr(h, Native.GWL_EXSTYLE, new IntPtr(ex | Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE));
         };
-        CompositionTarget.Rendering += OnFrame;
-        Closed += (_, _) => CompositionTarget.Rendering -= OnFrame;
+        // a steady 20 fps tick (CompositionTarget.Rendering would keep WPF redrawing everything at the screen's rate)
+        _tick.Tick += OnFrame;
+        _tick.Start();
+        Closed += (_, _) => _tick.Stop();
     }
 
     /// <summary>A quick reaction: "surprised" (a jump, for notifications), "happy", "love".</summary>
@@ -168,16 +169,12 @@ public sealed class JangoWindow : Window
         };
         _view.Children.Add(new ModelVisual3D { Content = scene });
         _view.Camera = new PerspectiveCamera(new Point3D(0, 0.15, 8.4), new Vector3D(0, 0, -1), new Vector3D(0, 1, 0), 30);
-        _view.Measure(new System.Windows.Size(Render, Render));
-        _view.Arrange(new Rect(0, 0, Render, Render));
     }
 
     // ------------------------------------------------------------------ life
     private void OnFrame(object? sender, EventArgs e)
     {
         var now = DateTime.Now;
-        if ((now - _lastFrame).TotalMilliseconds < 30) return;   // ~30 fps is plenty for him
-        _lastFrame = now;
         var dt = Math.Min(0.1, (now - _last).TotalSeconds);
         _last = now;
         var t = Environment.TickCount64 / 1000.0;
@@ -253,10 +250,7 @@ public sealed class JangoWindow : Window
 
         // antenna: glows, pulses fast while thinking, softly while listening
         var glow = thinking ? 0.5 + 0.5 * Math.Sin(t * 10) : Doing == Activity.Listening ? 0.75 + 0.25 * Math.Sin(t * 4) : 0.55 + 0.15 * Math.Sin(t * 2);
-        _bulbGlow.Brush = new SolidColorBrush(Color.FromArgb((byte)(80 + glow * 175), 0xFF, 0x3F, 0x86));
-
-        _rtb.Clear();
-        _rtb.Render(_view);
+        _bulbBrush.Color = Color.FromArgb((byte)(80 + glow * 175), 0xFF, 0x3F, 0x86);
     }
 }
 
