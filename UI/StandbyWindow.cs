@@ -111,6 +111,8 @@ public sealed class StandbyWindow : Window
     public bool IsBreak => _breakUntil != null;
     /// <summary>How many notifications came in while it was up.</summary>
     public int NoteCount => _notes.Count;
+    /// <summary>Jango's holiday clothes on this screen ("santa", "party" or "").</summary>
+    public string JangoOutfit { set { if (_jango != null) _jango.Outfit = value; } }
 
     /// <param name="manual">opened on purpose as a privacy screen: mouse moves don't close it, only a swipe, click or key</param>
     /// <param name="lyrics">the notch's synced lyrics for what's playing (shown big in the middle)</param>

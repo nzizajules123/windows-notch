@@ -20,6 +20,7 @@ public partial class NotchWindow
         {
             _jango = new JangoWindow(JangoAnchor);
             _jango.Clicked += () => ToggleLiveTalk("jango");
+            _jango.Outfit = HolidayOutfit;
             _jango.Show();
             _jangoTimer.Tick -= JangoTick;
             _jangoTimer.Tick += JangoTick;

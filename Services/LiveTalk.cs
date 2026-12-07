@@ -28,6 +28,8 @@ public sealed class LiveTalkService
     public string VoiceName { get; set; } = "Kore";
     public bool HasKey => !string.IsNullOrWhiteSpace(ApiKey);
     public TalkState State { get; private set; } = TalkState.Off;
+    /// <summary>How loud you are right now (0..1), for the rainbow glow; 0 while the notch itself talks.</summary>
+    public double MicLevel { get; private set; }
     public bool Active => State != TalkState.Off;
 
     /// <summary>State changes, from any thread. The text is an error message when a session fails.</summary>
@@ -219,6 +221,7 @@ public sealed class LiveTalkService
             var talking = _speaker?.Playing == true || DateTime.UtcNow < _mutedUntil;
             var music = MusicPlaying?.Invoke() == true;
             var src = talking ? silence : block;
+            MicLevel = talking ? 0 : Math.Clamp((Rms(block) - 300) / 2600.0, 0, 1);
             if (!talking && music)
             {
                 // music from the speakers reaches the mic too: only let clearly louder sound (you, talking) through,

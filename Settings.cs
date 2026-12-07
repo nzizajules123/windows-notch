@@ -33,6 +33,14 @@ public sealed class Settings
     public string? InstagramToken { get; set; }
     /// <summary>Jango, the 3D companion beside the pill.</summary>
     public bool JangoEnabled { get; set; } = true;
+    /// <summary>Christmas / New Year touches in December (snow, Jango's hat, countdowns, fireworks).</summary>
+    public bool HolidayEnabled { get; set; } = true;
+    /// <summary>The day the holiday greeting was last shown ("yyyy-MM-dd").</summary>
+    public string? HolidayGreeted { get; set; }
+    /// <summary>A rainbow glow round the screen's edges during a voice chat.</summary>
+    public bool RainbowGlow { get; set; } = true;
+    /// <summary>Screenshots fly into the notch and land on the shelf.</summary>
+    public bool ScreenshotFly { get; set; } = true;
     /// <summary>The secret shared with your paired phone (encrypted, DPAPI), and the phone's name.</summary>
     public string? PhoneToken { get; set; }
     public string? PhoneName { get; set; }

@@ -41,6 +41,16 @@ public sealed class JangoView : Viewport3D
     private string _mood = "";
 
     public Activity Doing { get; set; } = Activity.Idle;
+
+    private Model3DGroup? _head;
+    private readonly Model3DGroup _outfitGroup = new();
+    private string _outfit = "";
+    /// <summary>Holiday clothes: "santa" (a Santa hat and a scarf), "party" (a New Year party hat and a scarf), "" = none.</summary>
+    public string Outfit
+    {
+        get => _outfit;
+        set { if (_outfit == value) return; _outfit = value ?? ""; Dress(); }
+    }
     public bool Dancing { get; set; }
     public bool Sleepy { get; set; }
 
@@ -119,6 +129,9 @@ public sealed class JangoView : Viewport3D
             Add(head, Mesh.Torus(0.21, 0.06, 28, 10, Math.PI * 2), glass, new Transform3DGroup { Children = { new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 1, 0), 90)), new TranslateTransform3D(side * 1.39, -0.02, 0) } });
         }
 
+        head.Children.Add(_outfitGroup);
+        _head = head;
+
         _root.Children.Add(_squash);
         _root.Children.Add(new RotateTransform3D(_pitch));
         _root.Children.Add(new RotateTransform3D(_yaw));
@@ -139,6 +152,49 @@ public sealed class JangoView : Viewport3D
         };
         Children.Add(new ModelVisual3D { Content = scene });
         Camera = new PerspectiveCamera(new Point3D(0, 0.15, 8.4), new Vector3D(0, 0, -1), new Vector3D(0, 1, 0), 30);
+    }
+
+    /// <summary>Puts on (or takes off) the holiday clothes; they sit on his head group, so they move with him.</summary>
+    private void Dress()
+    {
+        _outfitGroup.Children.Clear();
+        if (_outfit.Length == 0) return;
+        var white = Glossy(Color.FromRgb(0xF6, 0xF4, 0xF2), 0.15, 10);
+        // a hat, tilted a little to his left, its brim resting above the headphone band
+        var hatColor = _outfit == "party" ? Color.FromRgb(0xFF, 0xC4, 0x2E) : Color.FromRgb(0xD8, 0x1E, 0x32);
+        var hat = new Model3DGroup
+        {
+            Transform = new Transform3DGroup { Children = { new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 0, 1), 16)), new TranslateTransform3D(-0.18, 0.86, 0.05) } },
+        };
+        Add(hat, Mesh.Cone(0.66, _outfit == "party" ? 1.25 : 1.05, 40), Glossy(hatColor, 0.35, 30), new TranslateTransform3D(0, 0.1, 0));
+        if (_outfit == "party")
+        {
+            // stripes and a gold pompom
+            foreach (var (y, r) in new[] { (0.42, 0.47), (0.82, 0.25) })
+                Add(hat, Mesh.Torus(r, 0.05, 40, 8, Math.PI * 2), Glossy(Color.FromRgb(0xFF, 0x3F, 0x86), 0.4, 30),
+                    new Transform3DGroup { Children = { new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(1, 0, 0), 90)), new TranslateTransform3D(0, y, 0) } });
+            Add(hat, Mesh.Sphere(16, 12), Glossy(Color.FromRgb(0xFF, 0x3F, 0x86), 0.5, 40),
+                new Transform3DGroup { Children = { new ScaleTransform3D(0.15, 0.15, 0.15), new TranslateTransform3D(0, 1.38, 0) } });
+        }
+        else
+        {
+            // the white fur brim and the pompom
+            Add(hat, Mesh.Torus(0.66, 0.15, 44, 12, Math.PI * 2), white,
+                new Transform3DGroup { Children = { new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(1, 0, 0), 90)), new TranslateTransform3D(0, 0.1, 0) } });
+            Add(hat, Mesh.Sphere(16, 12), white, new Transform3DGroup { Children = { new ScaleTransform3D(0.19, 0.19, 0.19), new TranslateTransform3D(0, 1.2, 0) } });
+        }
+        _outfitGroup.Children.Add(hat);
+
+        // a cosy scarf round his neck, with one end hanging down in front
+        var scarf = _outfit == "party" ? Color.FromRgb(0x7A, 0x6C, 0xFF) : Color.FromRgb(0x1E, 0x8C, 0x4E);
+        var scarfMat = Glossy(scarf, 0.2, 20);
+        Add(_outfitGroup, Mesh.Torus(0.78, 0.17, 48, 12, Math.PI * 2), scarfMat,
+            new Transform3DGroup { Children = { new ScaleTransform3D(1.1, 1, 0.95), new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(1, 0, 0), 90)), new TranslateTransform3D(0, -0.9, 0) } });
+        Add(_outfitGroup, Mesh.Cylinder(0.14, 0.62, 16), scarfMat,
+            new Transform3DGroup { Children = { new ScaleTransform3D(1.25, 1, 0.55), new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 0, 1), -12)), new TranslateTransform3D(0.42, -1.25, 0.72) } });
+        // little stripes on the hanging end
+        Add(_outfitGroup, Mesh.Cylinder(0.145, 0.07, 16), white,
+            new Transform3DGroup { Children = { new ScaleTransform3D(1.25, 1, 0.55), new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 0, 1), -12)), new TranslateTransform3D(0.465, -1.45, 0.72) } });
     }
 
     // ------------------------------------------------------------------ life
@@ -244,6 +300,27 @@ internal static class Mesh
             }
         }
         Indices(m, seg, sides, false);
+        m.Freeze();
+        return m;
+    }
+
+    /// <summary>A cone along Y: base (radius r) at y = 0, tip at y = h.</summary>
+    public static MeshGeometry3D Cone(double r, double h, int seg)
+    {
+        var m = new MeshGeometry3D();
+        var slope = r / h;
+        for (int j = 0; j <= seg; j++)
+        {
+            var a = 2 * Math.PI * j / seg;
+            var n = new Vector3D(Math.Cos(a), slope, Math.Sin(a)); n.Normalize();
+            m.Positions.Add(new Point3D(Math.Cos(a) * r, 0, Math.Sin(a) * r)); m.Normals.Add(n);
+            m.Positions.Add(new Point3D(0, h, 0)); m.Normals.Add(n);
+        }
+        for (int j = 0; j < seg; j++)
+        {
+            int b = j * 2;
+            m.TriangleIndices.Add(b); m.TriangleIndices.Add(b + 1); m.TriangleIndices.Add(b + 2);
+        }
         m.Freeze();
         return m;
     }

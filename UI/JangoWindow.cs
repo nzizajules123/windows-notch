@@ -26,6 +26,8 @@ public sealed class JangoWindow : Window
     public Activity Doing { get => (Activity)_view.Doing; set => _view.Doing = (JangoView.Activity)value; }
     public bool Dancing { get => _view.Dancing; set => _view.Dancing = value; }
     public bool Sleepy { get => _view.Sleepy; set => _view.Sleepy = value; }
+    /// <summary>Holiday clothes: "santa", "party" or "".</summary>
+    public string Outfit { get => _view.Outfit; set => _view.Outfit = value; }
     /// <summary>Clicked: the window starts or stops a chat.</summary>
     public event Action? Clicked;
 

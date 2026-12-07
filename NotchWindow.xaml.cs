@@ -221,6 +221,8 @@ public partial class NotchWindow : Window
         _hwnd = new WindowInteropHelper(this).Handle;
         Native.AddExStyle(_hwnd, Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE);
         if (App.SnapshotDir == null) RegisterPrivacyHotkey();
+        InitHoliday();
+        InitShotsAndGlow();
         PositionWindow();
         // System blur is off: on this Windows build DWM draws accent / system backdrops as a solid square
         // that ignores the window's rounded clip region, so the island is drawn entirely by WPF instead
@@ -1109,6 +1111,7 @@ public partial class NotchWindow : Window
         // for "what did I miss?": you left when you went idle (automatic standby) or now (on purpose)
         _awaySince = manual ? DateTime.Now : DateTime.Now - Frost.IdleTime();
         var sw = _standby = new StandbyWindow(_media, manual, () => _settings.LyricsEnabled ? _currentLyrics : null, jango: _settings.JangoEnabled, status: status);
+        sw.JangoOutfit = HolidayOutfit;
         _standby.Closed += (_, _) =>
         {
             _standby = null;
@@ -2192,6 +2195,7 @@ public partial class NotchWindow : Window
 
         _awaySince = DateTime.Now;
         var w = new StandbyWindow(_media, manual: true, breakUntil: _breakUntil, jango: _settings.JangoEnabled);
+        w.JangoOutfit = HolidayOutfit;
         _standby = w;
         w.EscapeAttempt += left => OnBreakEscape(left);
         w.EmergencyExit += () =>
@@ -3757,7 +3761,7 @@ public partial class NotchWindow : Window
     {
         _talk.ApiKey = VoiceService.Unprotect(_settings.GeminiKey);
         _talk.VoiceName = string.IsNullOrWhiteSpace(_settings.GeminiVoice) ? "Kore" : _settings.GeminiVoice;
-        _talk.Tools = LiveTools().Concat(PcTools()).Concat(ChatTools()).Concat(WatchTools()).Concat(PhoneTools()).Concat(JangoTools()).Concat(SelectionTools()).Concat(MissedTools()).ToArray();
+        _talk.Tools = LiveTools().Concat(PcTools()).Concat(ChatTools()).Concat(WatchTools()).Concat(PhoneTools()).Concat(JangoTools()).Concat(SelectionTools()).Concat(MissedTools()).Concat(HolidayTools()).ToArray();
         Dispatcher.BeginInvoke(SyncJango, DispatcherPriority.ApplicationIdle);
         Dispatcher.BeginInvoke(async () => await ConnectInstagramAsync(announce: false));
         if (_settings.PhoneToken != null) Dispatcher.BeginInvoke(StartPhoneLink);   // a phone was linked before
@@ -4139,7 +4143,7 @@ public partial class NotchWindow : Window
                 PowerService.Lock();
                 return ("Locked.", true);
             default:
-                return await RunChatActionAsync(name, args) ?? await RunWatchActionAsync(name, args) ?? await RunPhoneActionAsync(name, args) ?? await RunJangoActionAsync(name, args) ?? await RunSelectionActionAsync(name, args) ?? await RunMissedActionAsync(name, args)
+                return await RunChatActionAsync(name, args) ?? await RunWatchActionAsync(name, args) ?? await RunPhoneActionAsync(name, args) ?? await RunJangoActionAsync(name, args) ?? await RunSelectionActionAsync(name, args) ?? await RunMissedActionAsync(name, args) ?? await RunHolidayActionAsync(name, args)
                     ?? await RunPcActionAsync(name, args) ?? ("Unknown action.", false);
         }
     }
@@ -4151,6 +4155,7 @@ public partial class NotchWindow : Window
     {
         App.Log($"live talk: {st}{(msg != null ? " — " + msg : "")}");
         JangoFromTalk(st);
+        UpdateGlow(st);
         switch (st)
         {
             case LiveTalkService.TalkState.Speaking:

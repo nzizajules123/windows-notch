@@ -99,6 +99,17 @@ Windows build. Windows' own blur draws a square box on some builds.
 When it opens, the island lets go of the screen edge: it drops a little, rounds all four corners and sits on frosted
 glass washed with the colours of whatever is playing.
 
+### Holiday mode, glow and flying screenshots
+
+- **Holiday mode 🎄** follows the calendar. Through December: snow drifts out of the notch now and then, Jango wears a
+  Santa hat and a scarf, and once a day the notch counts down ("🎄 18 days to Christmas!", "🎅 Merry Christmas!"). After
+  Christmas: a party hat, "🎆 4 days to 2027!", a 10-second countdown at 23:59:50 on 31 December and fireworks out of
+  the pill at midnight. **Control → 🎄 Holiday** turns it off.
+- **Rainbow glow 🌈**: while you talk to the notch, a flowing rainbow runs round the edges of the screen. It swells with
+  your voice and shimmers while the notch answers. **Control → 🌈 Glow**.
+- **Screenshots fly into the notch 📸**: take one (Win+Shift+S, Win+PrtScn) and it pops up with a flash, flies into
+  the notch and lands on your shelf, ready to drag into a chat or email. **Control → 📸 Shots**.
+
 ### Standby clock
 
 Windows' real lock screen runs on a protected desktop that no app can draw on, so the notch can't show there. Instead,
@@ -175,6 +186,7 @@ greets you, and you just talk.
 | "Put on privacy", "privacy off", "privacy on, say I'm at lunch" | show or hide the privacy screen (big clock on every monitor), with an optional away message |
 | (highlight text) "Make this more polite", "fix the grammar", "translate this to French", "shorter" | rewrites the highlighted text right where it is (Ctrl+Z undoes it) |
 | "What did I miss?", "catch me up" | sums up the notifications that came in while you were away, people first |
+| "Make it snow", "show me fireworks", "confetti!" | plays snow, fireworks or confetti out of the notch |
 | "Play Calm Down by Rema", "play some lofi beats" | find it on YouTube and play it in the notch's player |
 | "Pause", "next song", "go back" | control whatever is playing |
 | "What's playing?" | tell you the song |
