@@ -38,15 +38,51 @@ public static class SelectionGrab
     /// highlighted. Call on the UI thread (the clipboard needs it).</summary>
     public static async Task<(string text, string app)> GetAsync()
     {
+        var (text, app, _) = await GetWithWindowAsync();
+        return (text, app);
+    }
+
+    /// <summary>Like <see cref="GetAsync"/>, plus the window it came from (to paste a rewrite back into).</summary>
+    public static async Task<(string text, string app, IntPtr hwnd)> GetWithWindowAsync()
+    {
         var app = ForegroundApp(out var hwnd);
-        if (app.Length == 0) return ("", "");
+        if (app.Length == 0) return ("", "", IntPtr.Zero);
 
         var text = await ViaAutomationAsync(hwnd);
         if (text.Length == 0 && !Terminals.Contains(app))
             text = await ViaCopyAsync(LineCopiers.Contains(app));
         text = text.Trim();
         if (text.Length > MaxChars) text = text[..MaxChars] + " …";
-        return (text, app);
+        return (text, app, hwnd);
+    }
+
+    /// <summary>
+    /// Pastes <paramref name="text"/> into the app in front, replacing what's highlighted there, then puts the user's own
+    /// clipboard back (and keeps our text out of Windows' clipboard history). Call on the UI thread.
+    /// </summary>
+    public static async Task<bool> PasteAsync(string text)
+    {
+        var saved = Save();
+        var ok = false;
+        for (int i = 0; i < 3 && !ok; i++)
+        {
+            try
+            {
+                var d = new DataObject();
+                d.SetData(DataFormats.UnicodeText, text);
+                d.SetData("ExcludeClipboardContentFromMonitorProcessing", new System.IO.MemoryStream(new byte[] { 0, 0, 0, 0 }));
+                Clipboard.SetDataObject(d, true);
+                ok = true;
+            }
+            catch (COMException) { await Task.Delay(40); }
+            catch { break; }
+        }
+        if (!ok) return false;
+        await Task.Delay(60);
+        if (!PcControl.Keys("ctrl+v")) { Restore(saved); return false; }
+        await Task.Delay(350);   // let the app read the clipboard before we put the old one back
+        Restore(saved);
+        return true;
     }
 
     // ---- 1: UI Automation (Word, Edge/Chrome pages, Notepad, Windows Terminal, many others)

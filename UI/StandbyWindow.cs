@@ -109,6 +109,8 @@ public sealed class StandbyWindow : Window
     /// <summary>The break was ended with the emergency keys.</summary>
     public event Action? EmergencyExit;
     public bool IsBreak => _breakUntil != null;
+    /// <summary>How many notifications came in while it was up.</summary>
+    public int NoteCount => _notes.Count;
 
     /// <param name="manual">opened on purpose as a privacy screen: mouse moves don't close it, only a swipe, click or key</param>
     /// <param name="lyrics">the notch's synced lyrics for what's playing (shown big in the middle)</param>

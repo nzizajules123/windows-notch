@@ -1106,11 +1106,15 @@ public partial class NotchWindow : Window
         if (Expanded) Collapse();
         HideBubble();
         StopTyping();
-        _standby = new StandbyWindow(_media, manual, () => _settings.LyricsEnabled ? _currentLyrics : null, jango: _settings.JangoEnabled, status: status);
+        // for "what did I miss?": you left when you went idle (automatic standby) or now (on purpose)
+        _awaySince = manual ? DateTime.Now : DateTime.Now - Frost.IdleTime();
+        var sw = _standby = new StandbyWindow(_media, manual, () => _settings.LyricsEnabled ? _currentLyrics : null, jango: _settings.JangoEnabled, status: status);
         _standby.Closed += (_, _) =>
         {
             _standby = null;
-            SayLater(Pick("Welcome back! 👋", "Hey, you're back 😊", "Missed you 👀"), 600, 2400);
+            var n = sw.NoteCount;
+            if (n > 0) SayLater($"Welcome back! {n} notification{(n == 1 ? "" : "s")} came in · ask me \"what did I miss?\" 👀", 600, 4200);
+            else SayLater(Pick("Welcome back! 👋", "Hey, you're back 😊", "Missed you 👀"), 600, 2400);
         };
         _standby.Show();
     }
@@ -2186,6 +2190,7 @@ public partial class NotchWindow : Window
         HideBubble();
         StopTyping();
 
+        _awaySince = DateTime.Now;
         var w = new StandbyWindow(_media, manual: true, breakUntil: _breakUntil, jango: _settings.JangoEnabled);
         _standby = w;
         w.EscapeAttempt += left => OnBreakEscape(left);
@@ -3752,7 +3757,7 @@ public partial class NotchWindow : Window
     {
         _talk.ApiKey = VoiceService.Unprotect(_settings.GeminiKey);
         _talk.VoiceName = string.IsNullOrWhiteSpace(_settings.GeminiVoice) ? "Kore" : _settings.GeminiVoice;
-        _talk.Tools = LiveTools().Concat(PcTools()).Concat(ChatTools()).Concat(WatchTools()).Concat(PhoneTools()).Concat(JangoTools()).Concat(SelectionTools()).ToArray();
+        _talk.Tools = LiveTools().Concat(PcTools()).Concat(ChatTools()).Concat(WatchTools()).Concat(PhoneTools()).Concat(JangoTools()).Concat(SelectionTools()).Concat(MissedTools()).ToArray();
         Dispatcher.BeginInvoke(SyncJango, DispatcherPriority.ApplicationIdle);
         Dispatcher.BeginInvoke(async () => await ConnectInstagramAsync(announce: false));
         if (_settings.PhoneToken != null) Dispatcher.BeginInvoke(StartPhoneLink);   // a phone was linked before
@@ -4134,7 +4139,7 @@ public partial class NotchWindow : Window
                 PowerService.Lock();
                 return ("Locked.", true);
             default:
-                return await RunChatActionAsync(name, args) ?? await RunWatchActionAsync(name, args) ?? await RunPhoneActionAsync(name, args) ?? await RunJangoActionAsync(name, args) ?? await RunSelectionActionAsync(name, args)
+                return await RunChatActionAsync(name, args) ?? await RunWatchActionAsync(name, args) ?? await RunPhoneActionAsync(name, args) ?? await RunJangoActionAsync(name, args) ?? await RunSelectionActionAsync(name, args) ?? await RunMissedActionAsync(name, args)
                     ?? await RunPcActionAsync(name, args) ?? ("Unknown action.", false);
         }
     }

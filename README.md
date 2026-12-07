@@ -173,6 +173,8 @@ greets you, and you just talk.
 | "Open VS Code", "open Spotify", "open the start menu" | open the app (anything in the Start menu, including Store apps), or bring it to the front if it's already open |
 | "Close Chrome", "close Notepad", "what's open?" | close open apps (like clicking their X, so they can still ask to save) or list them |
 | "Put on privacy", "privacy off", "privacy on, say I'm at lunch" | show or hide the privacy screen (big clock on every monitor), with an optional away message |
+| (highlight text) "Make this more polite", "fix the grammar", "translate this to French", "shorter" | rewrites the highlighted text right where it is (Ctrl+Z undoes it) |
+| "What did I miss?", "catch me up" | sums up the notifications that came in while you were away, people first |
 | "Play Calm Down by Rema", "play some lofi beats" | find it on YouTube and play it in the notch's player |
 | "Pause", "next song", "go back" | control whatever is playing |
 | "What's playing?" | tell you the song |
