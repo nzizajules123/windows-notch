@@ -28,7 +28,7 @@ public sealed class LiveTalkService
     public string VoiceName { get; set; } = "Kore";
     public bool HasKey => !string.IsNullOrWhiteSpace(ApiKey);
     public TalkState State { get; private set; } = TalkState.Off;
-    /// <summary>How loud you are right now (0..1), for the rainbow glow; 0 while the notch itself talks.</summary>
+    /// <summary>How loud you are right now (0..1), for the voice orb; 0 while the notch itself talks.</summary>
     public double MicLevel { get; private set; }
     public bool Active => State != TalkState.Off;
 

@@ -105,8 +105,8 @@ glass washed with the colours of whatever is playing.
   Santa hat and a scarf, and once a day the notch counts down ("🎄 18 days to Christmas!", "🎅 Merry Christmas!"). After
   Christmas: a party hat, "🎆 4 days to 2027!", a 10-second countdown at 23:59:50 on 31 December and fireworks out of
   the pill at midnight. **Control → 🎄 Holiday** turns it off.
-- **Rainbow glow 🌈**: while you talk to the notch, a flowing rainbow runs round the edges of the screen. It swells with
-  your voice and shimmers while the notch answers. **Control → 🌈 Glow**.
+- **Voice orb 🔮**: while you talk to the notch, a glowing rainbow orb sits just left of the pill. The colours swirl
+  inside it, it swells with your voice, and it ripples while the notch answers. **Control → 🔮 Orb**.
 - **Screenshots fly into the notch 📸**: take one (Win+Shift+S, Win+PrtScn) and it pops up with a flash, flies into
   the notch and lands on your shelf, ready to drag into a chat or email. **Control → 📸 Shots**.
 

@@ -1226,8 +1226,8 @@
                                                         <StackPanel Orientation="Horizontal"><TextBlock Text="🎄" FontSize="10" Margin="0,0,5,0"/><TextBlock Text="Holiday"/></StackPanel>
                                                     </ToggleButton>
                                                     <ToggleButton x:Name="GlowChip" Style="{StaticResource ChipToggle}" Margin="6,0,0,5" Click="GlowChip_Click"
-                                                                  ToolTip="A flowing rainbow glow round the edges of the screen while you talk to the notch: it swells with your voice and shimmers while the notch answers">
-                                                        <StackPanel Orientation="Horizontal"><TextBlock Text="🌈" FontSize="10" Margin="0,0,5,0"/><TextBlock Text="Glow"/></StackPanel>
+                                                                  ToolTip="A glowing rainbow orb beside the notch while you talk to it: it swells with your voice and ripples while the notch answers">
+                                                        <StackPanel Orientation="Horizontal"><TextBlock Text="🔮" FontSize="10" Margin="0,0,5,0"/><TextBlock Text="Orb"/></StackPanel>
                                                     </ToggleButton>
                                                     <ToggleButton x:Name="ShotsChip" Style="{StaticResource ChipToggle}" Margin="6,0,0,5" Click="ShotsChip_Click"
                                                                   ToolTip="When you take a screenshot (Win+Shift+S, Win+PrtScn), it flies into the notch and lands on your shelf, ready to drag into a chat or email">

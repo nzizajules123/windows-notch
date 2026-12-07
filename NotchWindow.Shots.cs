@@ -5,13 +5,13 @@ using WindowsNotch.UI;
 namespace WindowsNotch;
 
 /// <summary>
-/// Two effects: screenshots fly into the notch and land on the shelf (Control → 📸 Shots), and a rainbow glow runs
-/// round the screen's edges during a voice chat (Control → 🌈 Glow).
+/// Two effects: screenshots fly into the notch and land on the shelf (Control → 📸 Shots), and a rainbow voice orb
+/// sits beside the pill during a voice chat (Control → 🔮 Orb).
 /// </summary>
 public partial class NotchWindow
 {
     private ScreenshotWatcher? _shots;
-    private EdgeGlow? _glow;
+    private VoiceOrb? _orb;
 
     private void InitShotsAndGlow()
     {
@@ -21,7 +21,7 @@ public partial class NotchWindow
         _shots = new ScreenshotWatcher(Dispatcher);
         _shots.Taken += OnScreenshot;
         _shots.Start();
-        Closed += (_, _) => { _shots?.Dispose(); _glow?.Close(); };
+        Closed += (_, _) => { _shots?.Dispose(); _orb?.Close(); };
     }
 
     private void OnScreenshot(string path)
@@ -40,18 +40,18 @@ public partial class NotchWindow
         ScreenshotFly.Play(path, pill, Land);
     }
 
-    /// <summary>Follows the voice chat: on while it's connecting, listening or speaking.</summary>
+    /// <summary>Follows the voice chat: the orb is there while it's connecting, listening or speaking.</summary>
     private void UpdateGlow(LiveTalkService.TalkState st)
     {
-        if (st == LiveTalkService.TalkState.Off || !_settings.RainbowGlow) { _glow?.Hide(); return; }
-        _glow ??= new EdgeGlow(() => _talk.MicLevel);
-        _glow.State = st switch
+        if (st == LiveTalkService.TalkState.Off || !_settings.RainbowGlow) { _orb?.Leave(); return; }
+        _orb ??= new VoiceOrb(JangoAnchor, () => _talk.MicLevel);
+        _orb.State = st switch
         {
-            LiveTalkService.TalkState.Speaking => EdgeGlow.Mode.Speaking,
-            LiveTalkService.TalkState.Listening => EdgeGlow.Mode.Listening,
-            _ => EdgeGlow.Mode.Connecting,
+            LiveTalkService.TalkState.Speaking => VoiceOrb.Mode.Speaking,
+            LiveTalkService.TalkState.Listening => VoiceOrb.Mode.Listening,
+            _ => VoiceOrb.Mode.Connecting,
         };
-        _glow.Show();
+        _orb.Appear();
     }
 
     private void ShotsChip_Click(object sender, RoutedEventArgs e)
@@ -66,6 +66,6 @@ public partial class NotchWindow
         _settings.RainbowGlow = GlowChip.IsChecked == true;
         _settings.Save();
         UpdateGlow(_talk.State);
-        Say(_settings.RainbowGlow ? "🌈 Rainbow glow while we talk" : "No glow while we talk", 2400, speak: false);
+        Say(_settings.RainbowGlow ? "🔮 The rainbow orb shows while we talk" : "No orb while we talk", 2400, speak: false);
     }
 }

@@ -37,7 +37,7 @@ public sealed class Settings
     public bool HolidayEnabled { get; set; } = true;
     /// <summary>The day the holiday greeting was last shown ("yyyy-MM-dd").</summary>
     public string? HolidayGreeted { get; set; }
-    /// <summary>A rainbow glow round the screen's edges during a voice chat.</summary>
+    /// <summary>The rainbow voice orb beside the notch during a voice chat (kept under its old name so the setting carries over).</summary>
     public bool RainbowGlow { get; set; } = true;
     /// <summary>Screenshots fly into the notch and land on the shelf.</summary>
     public bool ScreenshotFly { get; set; } = true;
