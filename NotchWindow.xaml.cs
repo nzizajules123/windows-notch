@@ -2734,7 +2734,9 @@ public partial class NotchWindow : Window
         var now = DateTime.Now.ToString(pattern);
         MiniTime.Text = now;
         HeadTime.Text = now;
-        HeadDate.Text = DateTime.Now.ToString("ddd d MMM");
+        // short, to leave room for the quick buttons; the whole date on hover
+        HeadDate.Text = DateTime.Now.ToString("d MMM");
+        HeadDate.ToolTip = DateTime.Now.ToString("dddd d MMMM yyyy");
     }
 
     private void UpdateBattery()

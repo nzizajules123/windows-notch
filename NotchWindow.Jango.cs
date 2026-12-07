@@ -34,7 +34,22 @@ public partial class NotchWindow
             _jango = null;
         }
         JangoChip.IsChecked = _settings.JangoEnabled;
+        // the 🤖 button in the top row: dimmed with a slash while he's hidden
+        JangoGlyph.Opacity = _settings.JangoEnabled ? 1 : 0.4;
+        JangoOffSlash.Visibility = _settings.JangoEnabled ? Visibility.Collapsed : Visibility.Visible;
+        JangoButton.ToolTip = _settings.JangoEnabled ? "Hide Jango (the 3D face beside the notch)" : "Show Jango (the 3D face beside the notch)";
     }
+
+    /// <summary>Shows or hides Jango (from the 🤖 button, Control → Jango, or by voice).</summary>
+    private void SetJango(bool on)
+    {
+        _settings.JangoEnabled = on;
+        _settings.Save();
+        SyncJango();
+        Say(on ? "Jango's here 👋" : "Bye Jango 👋", 2200, speak: false);
+    }
+
+    private void JangoButton_Click(object sender, RoutedEventArgs e) => SetJango(!_settings.JangoEnabled);
 
     /// <summary>Where the pill is on screen (DIPs), or null when Jango should hide: full-screen apps, break and
     /// standby screens, the lock screen, the launch intro.</summary>
@@ -69,13 +84,7 @@ public partial class NotchWindow
         };
     }
 
-    private void JangoChip_Click(object sender, RoutedEventArgs e)
-    {
-        _settings.JangoEnabled = JangoChip.IsChecked == true;
-        _settings.Save();
-        SyncJango();
-        Say(_settings.JangoEnabled ? "Jango's here 👋" : "Bye Jango 👋", 2200, speak: false);
-    }
+    private void JangoChip_Click(object sender, RoutedEventArgs e) => SetJango(JangoChip.IsChecked == true);
 
     private static object[] JangoTools() => new object[]
     {
@@ -89,6 +98,6 @@ public partial class NotchWindow
         _settings.JangoEnabled = ArgBool(args, "on", true);
         _settings.Save();
         SyncJango();
-        return Task.FromResult<(string, bool)?>((_settings.JangoEnabled ? "Jango is back beside the notch." : "Jango is hidden (Control → Jango brings him back).", false));
+        return Task.FromResult<(string, bool)?>((_settings.JangoEnabled ? "Jango is back beside the notch." : "Jango is hidden (the 🤖 button at the top of the open notch brings him back).", false));
     }
 }

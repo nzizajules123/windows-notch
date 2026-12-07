@@ -452,7 +452,7 @@
                                 </StackPanel>
                             </Grid>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0">
-                                <!-- quick actions in one glass capsule: talk with the notch · privacy screen -->
+                                <!-- quick actions in one glass capsule: talk with the notch · privacy screen · Jango on/off -->
                                 <Border CornerRadius="13" Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassStroke}" BorderThickness="1"
                                         Padding="2" Margin="0,0,10,0" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal">
@@ -463,6 +463,15 @@
                                         <Button x:Name="PrivacyButton" Style="{StaticResource HeadAction}" Margin="2,0,0,0" Click="StandbyNow_Click"
                                                 ToolTip="Privacy screen — hide every monitor behind a big clock (Ctrl+Alt+P)">
                                             <TextBlock Style="{StaticResource Glyph}" Text="&#xE72E;" FontSize="12" Foreground="{StaticResource Fg}"/>
+                                        </Button>
+                                        <Button x:Name="JangoButton" Style="{StaticResource HeadAction}" Margin="2,0,0,0" Click="JangoButton_Click"
+                                                ToolTip="Hide Jango (the 3D face beside the notch)">
+                                            <Grid>
+                                                <TextBlock x:Name="JangoGlyph" Text="🤖" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <!-- a slash across him while he's hidden -->
+                                                <Line x:Name="JangoOffSlash" X1="0" Y1="13" X2="15" Y2="1" Stroke="{StaticResource Fg}" StrokeThickness="1.6"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                            </Grid>
                                         </Button>
                                     </StackPanel>
                                 </Border>

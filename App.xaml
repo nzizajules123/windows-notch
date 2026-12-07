@@ -278,7 +278,7 @@
             <Setter Property="Foreground" Value="{StaticResource FgDim}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
-            <Setter Property="Width" Value="28"/>
+            <Setter Property="Width" Value="26"/>
             <Setter Property="Height" Value="24"/>
             <Setter Property="Template">
                 <Setter.Value>
