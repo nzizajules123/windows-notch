@@ -1233,6 +1233,10 @@
                                                                   ToolTip="📸 Flying screenshots: when you take a screenshot (Win+Shift+S, Win+PrtScn), it flies into the notch and lands on your shelf, ready to drag into a chat or email">
                                                         <TextBlock Text="📸" FontSize="11"/>
                                                     </ToggleButton>
+                                                    <ToggleButton x:Name="WeatherChip" Style="{StaticResource ChipToggle}" Margin="6,0,0,5" Click="WeatherChip_Click"
+                                                                  ToolTip="🌦️ Weather in the notch: a little sky inside the closed pill. The sun crosses it from sunrise to sunset, the moon and stars come out at night, and clouds, rain, snow, fog and wind follow the real weather. Ask 'what's the weather?'">
+                                                        <TextBlock Text="🌦" FontSize="11"/>
+                                                    </ToggleButton>
                                                 </WrapPanel>
                                             </StackPanel>
                                             <CheckBox x:Name="GestureSwitch" Grid.Column="2" Style="{StaticResource Switch}" VerticalAlignment="Top" Margin="0,2,0,0" Click="GestureSwitch_Click"

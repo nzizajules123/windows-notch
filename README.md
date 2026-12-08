@@ -107,6 +107,10 @@ glass washed with the colours of whatever is playing.
   the pill at midnight. **Control → 🎄 Holiday** turns it off.
 - **Voice orb 🔮**: while you talk to the notch, a glowing rainbow orb sits just left of the pill. The colours swirl
   inside it, it swells with your voice, and it ripples while the notch answers. **Control → 🔮 Orb**.
+- **A sky inside the notch 🌦️**: the closed pill shows the real weather where you are. The sun travels across it from
+  sunrise to sunset, and the moon and stars come out at night. Clouds drift, rain falls, snow drifts, fog rolls and
+  wind streaks past, with thunder flashes in a storm. In December, Christmas snow falls inside the pill too. Ask
+  "what's the weather?", or "set my weather city to Kigali" if the location is wrong. **Control → 🌦️**.
 - **Screenshots fly into the notch 📸**: take one (Win+Shift+S, Win+PrtScn) and it pops up with a flash, flies into
   the notch and lands on your shelf, ready to drag into a chat or email. **Control → 📸 Shots**.
 

@@ -41,6 +41,10 @@ public sealed class Settings
     public bool RainbowGlow { get; set; } = true;
     /// <summary>Screenshots fly into the notch and land on the shelf.</summary>
     public bool ScreenshotFly { get; set; } = true;
+    /// <summary>The live weather as a little sky inside the closed pill.</summary>
+    public bool WeatherEnabled { get; set; } = true;
+    /// <summary>A city chosen for the weather ("Kigali"); null = find it automatically.</summary>
+    public string? WeatherCity { get; set; }
     /// <summary>The secret shared with your paired phone (encrypted, DPAPI), and the phone's name.</summary>
     public string? PhoneToken { get; set; }
     public string? PhoneName { get; set; }

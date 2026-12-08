@@ -225,6 +225,7 @@ public partial class NotchWindow : Window
         if (App.SnapshotDir == null) RegisterPrivacyHotkey();
         InitHoliday();
         InitShotsAndGlow();
+        InitWeather();
         PositionWindow();
         // System blur is off: on this Windows build DWM draws accent / system backdrops as a solid square
         // that ignores the window's rounded clip region, so the island is drawn entirely by WPF instead
@@ -3766,7 +3767,7 @@ public partial class NotchWindow : Window
     {
         _talk.ApiKey = VoiceService.Unprotect(_settings.GeminiKey);
         _talk.VoiceName = string.IsNullOrWhiteSpace(_settings.GeminiVoice) ? "Kore" : _settings.GeminiVoice;
-        _talk.Tools = LiveTools().Concat(PcTools()).Concat(ChatTools()).Concat(WatchTools()).Concat(PhoneTools()).Concat(JangoTools()).Concat(SelectionTools()).Concat(MissedTools()).Concat(HolidayTools()).ToArray();
+        _talk.Tools = LiveTools().Concat(PcTools()).Concat(ChatTools()).Concat(WatchTools()).Concat(PhoneTools()).Concat(JangoTools()).Concat(SelectionTools()).Concat(MissedTools()).Concat(HolidayTools()).Concat(WeatherTools()).ToArray();
         Dispatcher.BeginInvoke(SyncJango, DispatcherPriority.ApplicationIdle);
         Dispatcher.BeginInvoke(async () => await ConnectInstagramAsync(announce: false));
         if (_settings.PhoneToken != null) Dispatcher.BeginInvoke(StartPhoneLink);   // a phone was linked before
@@ -4148,7 +4149,7 @@ public partial class NotchWindow : Window
                 PowerService.Lock();
                 return ("Locked.", true);
             default:
-                return await RunChatActionAsync(name, args) ?? await RunWatchActionAsync(name, args) ?? await RunPhoneActionAsync(name, args) ?? await RunJangoActionAsync(name, args) ?? await RunSelectionActionAsync(name, args) ?? await RunMissedActionAsync(name, args) ?? await RunHolidayActionAsync(name, args)
+                return await RunChatActionAsync(name, args) ?? await RunWatchActionAsync(name, args) ?? await RunPhoneActionAsync(name, args) ?? await RunJangoActionAsync(name, args) ?? await RunSelectionActionAsync(name, args) ?? await RunMissedActionAsync(name, args) ?? await RunHolidayActionAsync(name, args) ?? await RunWeatherActionAsync(name, args)
                     ?? await RunPcActionAsync(name, args) ?? ("Unknown action.", false);
         }
     }
