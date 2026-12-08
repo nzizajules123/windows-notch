@@ -21,6 +21,8 @@ public partial class NotchWindow : Window
     private const double CollapsedH = 32, TickerH = 29;
     private const double PeekW = 420, PeekH = 66, PeekRadius = 28;
     private const double ExpandedW = 580, ExpandedH = 264, ExpandedHLyrics = 304, ExpandedHChat = 330, ExpandedRadius = 34;
+    // Control holds the most (power tiles, gestures & switches, talk, Privacy / Updates / Quit, settings): a little taller
+    private const double ExpandedHControl = 392;
     private const double CollapsedRadius = 16;
 
     private enum Mode { Collapsed, Peek, Expanded }
@@ -2410,7 +2412,7 @@ public partial class NotchWindow : Window
         if (App.SnapshotDir == null)
         {
             const double pad = 50;
-            var area = new Rect((Root.ActualWidth - ExpandedW) / 2, FloatGap, ExpandedW, ExpandedHChat + 12);
+            var area = new Rect((Root.ActualWidth - ExpandedW) / 2, FloatGap, ExpandedW, ExpandedHControl + 12);   // the tallest tab
             var shot = Frost.Behind(this, area, pad);
             FrostImage.Source = Frost.LooksBlank(shot) ? null : shot;   // Windows sometimes hands back an all-black picture
             FrostImage.Width = ExpandedW + 2 * pad;
@@ -2586,7 +2588,8 @@ public partial class NotchWindow : Window
 
     /// <summary>The media tab grows taller when the lyrics stage is showing.</summary>
     private double ExpandedHeight =>
-        _tabIndex is >= 3 and <= 8 ? ExpandedHChat
+        _tabIndex == 3 ? ExpandedHControl
+        : _tabIndex is >= 4 and <= 8 ? ExpandedHChat
         : _tabIndex == 0 && LineBox.Visibility == Visibility.Visible && _media.Current != null ? ExpandedHLyrics : ExpandedH;
 
     private bool _eyesHidden;

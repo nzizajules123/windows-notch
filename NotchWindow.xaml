@@ -1218,20 +1218,20 @@
                                                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE8EA;" FontSize="10" Margin="0,0,5,0"/><TextBlock x:Name="PhoneChipText" Text="Phone"/></StackPanel>
                                                     </ToggleButton>
                                                     <ToggleButton x:Name="JangoChip" Style="{StaticResource ChipToggle}" Margin="6,0,0,5" Click="JangoChip_Click"
-                                                                  ToolTip="Jango, the little 3D companion beside the notch: he talks when you talk, dances to music and jumps at notifications. Click him to start a chat.">
-                                                        <StackPanel Orientation="Horizontal"><TextBlock Text="🤖" FontSize="10" Margin="0,0,5,0"/><TextBlock Text="Jango"/></StackPanel>
+                                                                  ToolTip="🤖 Jango, the little 3D companion beside the notch: he talks when you talk, dances to music and jumps at notifications. Click him to start a chat.">
+                                                        <TextBlock Text="🤖" FontSize="11"/>
                                                     </ToggleButton>
                                                     <ToggleButton x:Name="HolidayChip" Style="{StaticResource ChipToggle}" Margin="6,0,0,5" Click="HolidayChip_Click"
-                                                                  ToolTip="Holiday mode in December: snow from the notch now and then, Jango in a Santa hat (a party hat for New Year), a daily countdown to Christmas and New Year, and fireworks at midnight on 31 December">
-                                                        <StackPanel Orientation="Horizontal"><TextBlock Text="🎄" FontSize="10" Margin="0,0,5,0"/><TextBlock Text="Holiday"/></StackPanel>
+                                                                  ToolTip="🎄 Holiday mode in December: snow from the notch now and then, Jango in a Santa hat (a party hat for New Year), a daily countdown to Christmas and New Year, and fireworks at midnight on 31 December">
+                                                        <TextBlock Text="🎄" FontSize="11"/>
                                                     </ToggleButton>
                                                     <ToggleButton x:Name="GlowChip" Style="{StaticResource ChipToggle}" Margin="6,0,0,5" Click="GlowChip_Click"
-                                                                  ToolTip="A glowing rainbow orb beside the notch while you talk to it: it swells with your voice and ripples while the notch answers">
-                                                        <StackPanel Orientation="Horizontal"><TextBlock Text="🔮" FontSize="10" Margin="0,0,5,0"/><TextBlock Text="Orb"/></StackPanel>
+                                                                  ToolTip="🔮 Voice orb: a glowing rainbow orb beside the notch while you talk to it: it swells with your voice and ripples while the notch answers">
+                                                        <TextBlock Text="🔮" FontSize="11"/>
                                                     </ToggleButton>
                                                     <ToggleButton x:Name="ShotsChip" Style="{StaticResource ChipToggle}" Margin="6,0,0,5" Click="ShotsChip_Click"
-                                                                  ToolTip="When you take a screenshot (Win+Shift+S, Win+PrtScn), it flies into the notch and lands on your shelf, ready to drag into a chat or email">
-                                                        <StackPanel Orientation="Horizontal"><TextBlock Text="📸" FontSize="10" Margin="0,0,5,0"/><TextBlock Text="Shots"/></StackPanel>
+                                                                  ToolTip="📸 Flying screenshots: when you take a screenshot (Win+Shift+S, Win+PrtScn), it flies into the notch and lands on your shelf, ready to drag into a chat or email">
+                                                        <TextBlock Text="📸" FontSize="11"/>
                                                     </ToggleButton>
                                                 </WrapPanel>
                                             </StackPanel>
