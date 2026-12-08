@@ -114,6 +114,34 @@ public sealed class StandbyWindow : Window
     /// <summary>Jango's holiday clothes on this screen ("santa", "party" or "").</summary>
     public string JangoOutfit { set { if (_jango != null) _jango.Outfit = value; } }
 
+    private StandbySky? _sky;
+    private Grid? _root;
+    private StackPanel? _bottom;
+    private double _basePulse = 125;
+    private DateTime _lastSky = DateTime.Now;
+
+    /// <summary>
+    /// The big sky: the real weather drawn large and, in the holiday season, Christmas lights, a tree and snow.
+    /// Everything that moves then shares one tick (10 a second, 6 on battery): each redraw of this full-screen window
+    /// costs, and one combined redraw is much cheaper than several separate ones.
+    /// </summary>
+    public void ShowSky(Func<(Sky sky, bool windy, double f, bool night)?>? weather, bool christmas, bool newYear)
+    {
+        if (weather == null && !christmas) return;
+        _sky = new StandbySky { Weather = weather, Christmas = christmas, NewYear = newYear };
+        _root!.Children.Insert(1, _sky);   // over the waves, under the clock
+        if (christmas)
+        {
+            // lift the hint and the cards above the snowbank
+            var lift = Height * 0.06;
+            _hint.Margin = new Thickness(0, 0, 0, 30 + lift);
+            if (_bottom != null) _bottom.Margin = new Thickness(0, 0, 0, 86 + lift);
+        }
+        var (_, charging, hasBattery) = PowerService.Battery();
+        _basePulse = hasBattery && !charging ? 166 : 100;
+        _pulse.Interval = TimeSpan.FromMilliseconds(_basePulse);
+    }
+
     /// <param name="manual">opened on purpose as a privacy screen: mouse moves don't close it, only a swipe, click or key</param>
     /// <param name="lyrics">the notch's synced lyrics for what's playing (shown big in the middle)</param>
     /// <param name="breakUntil">a computer break: can't be closed before this time</param>
@@ -139,7 +167,7 @@ public sealed class StandbyWindow : Window
         Cursor = Cursors.None;
         Opacity = 0;
 
-        var root = new Grid();
+        var root = _root = new Grid();
         root.Children.Add(_aurora);
         _scene.RenderTransform = _sceneMove;
         root.Children.Add(_scene);
@@ -168,7 +196,7 @@ public sealed class StandbyWindow : Window
         _scene.Children.Add(middle);
 
         // 3) bottom: notifications (counts) · now playing · the way back
-        var bottom = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 86) };
+        var bottom = _bottom = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 86) };
         _stack.Visibility = Visibility.Collapsed;
         _stack.Effect = new DropShadowEffect { BlurRadius = 28, ShadowDepth = 6, Direction = 270, Opacity = 0.35 };
         _stack.CacheMode = new BitmapCache();   // the shadow is drawn once, not on every step of the waves
@@ -197,7 +225,7 @@ public sealed class StandbyWindow : Window
             BreakTick();
             _clockTimer.Start();
             _pulse.Start();
-            _waves.Start();
+            if (_sky == null) _waves.Start();   // with the sky, the waves move on the shared tick
             if (_lyrics != null) { RefreshLyrics(); _lyTimer.Start(); }
             _eyes?.SetBaseMood(EyeMood.Sleepy);
             CoverOtherMonitors();
@@ -719,7 +747,7 @@ public sealed class StandbyWindow : Window
     {
         var now = DateTime.Now;
         _lastPulse = now;
-        if (now > _livelyUntil && _pulse.Interval.TotalMilliseconds < 100) _pulse.Interval = TimeSpan.FromMilliseconds(125);
+        if (now > _livelyUntil && _pulse.Interval.TotalMilliseconds < _basePulse - 1) _pulse.Interval = TimeSpan.FromMilliseconds(_basePulse);
         var t = (now - _shownAt).TotalSeconds;
         _jango?.Step(0, 0.15);
         // z z z: each rises and fades over 2.4 s, one every 1.1 s
@@ -734,6 +762,13 @@ public sealed class StandbyWindow : Window
         }
         if (_hintBob != null && _breakUntil == null) _hintBob.Y = -2.5 - 2.5 * Math.Sin(t * Math.PI / 1.3);
         if (_dot != null) _dot.Opacity = 0.675 + 0.325 * Math.Cos(t * Math.PI / 1.1);
+        if (_sky != null)
+        {
+            Waves();
+            var dt = Math.Min(0.25, (now - _lastSky).TotalSeconds);
+            _lastSky = now;
+            _sky.Step(dt);
+        }
     }
 
     // ------------------------------------------------------------------ every monitor
@@ -874,6 +909,8 @@ public sealed class StandbyWindow : Window
         root.Arrange(new Rect(size));
         root.UpdateLayout();
         Refresh();
+        root.UpdateLayout();
+        for (int i = 0; i < 40; i++) _sky?.Step(0.1);   // let the snow and rain spread over the screen
         root.UpdateLayout();
         var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Width, (int)Height, 96, 96, PixelFormats.Pbgra32);
         rtb.Render(root);

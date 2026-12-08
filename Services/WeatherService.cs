@@ -64,6 +64,20 @@ public sealed class WeatherService
         catch (Exception ex) { App.Log("weather: " + ex.Message); }
     }
 
+    /// <summary>
+    /// What the sky looks like now: the weather, wind, how far the sun (or, at night, the moon) is across its path from
+    /// rising to setting (0..1), and whether it's night. Null until the first forecast arrives.
+    /// </summary>
+    public (Sky sky, bool windy, double f, bool night)? Snapshot()
+    {
+        if (!HasData) return null;
+        var now = DateTime.Now;
+        if (now >= Sunrise && now <= Sunset) return (Sky, Windy, (now - Sunrise) / (Sunset - Sunrise), false);
+        DateTime from = now > Sunset ? Sunset : Sunset.AddDays(-1);
+        DateTime to = now > Sunset ? NextSunrise : Sunrise;
+        return (Sky, Windy, Math.Clamp((now - from) / (to - from), 0, 1), true);
+    }
+
     /// <summary>WMO weather codes → what to draw.</summary>
     public static Sky FromCode(int c) => c switch
     {

@@ -33,6 +33,14 @@ public partial class NotchWindow
         Closed += (_, _) => _sky?.Close();
     }
 
+    /// <summary>The big sky on the privacy / standby / break screen: the weather, and Christmas in the season.</summary>
+    private void ShowSkyOn(StandbyWindow screen)
+    {
+        var season = Season(DateTime.Now).season;
+        var holiday = _settings.HolidayEnabled && season.Length > 0;
+        screen.ShowSky(_settings.WeatherEnabled ? _weather.Snapshot : null, holiday, holiday && season == "newyear");
+    }
+
     /// <summary>Where the sky goes: the closed pill (nothing while it's open, showing a notification, or hidden).</summary>
     private (Rect pill, double radius)? SkyAnchor()
     {

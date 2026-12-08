@@ -126,6 +126,11 @@ what was on your screens shows through. Notifications that arrive meanwhile stac
 full, the one before on a line underneath, then "6 more from Slack, Yelp, and LinkedIn". Move the mouse or press a key and Jango wakes up and the scene slides away. It never covers a fullscreen video.
 Turn the automatic clock off with the switch next to the button.
 
+The privacy, standby and break screens also show the **weather, big**: a realistic sun crossing the sky through the
+day, the moon in its real phase with a starfield at night, drifting clouds, rain with splashes, snow at different depths,
+wind, fog and thunderstorms with lightning. In December they get a **Christmas scene**: a string of twinkling lights
+across the top, a decorated tree with a glowing star and presents, and a snowbank (switch it off with Control → 🎄).
+
 **Privacy screen:** open it yourself any time with the lock button at the top of the open notch, **Control → Privacy
 screen**, or **Ctrl+Alt+P** from anywhere. Opened this way it stays up when the mouse moves (so a bumped desk doesn't
 reveal your screen); swipe up, click or press any key to return. Ctrl+Alt+P again also closes it. Ask the voice AI for an

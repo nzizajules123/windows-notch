@@ -1115,6 +1115,7 @@ public partial class NotchWindow : Window
         _awaySince = manual ? DateTime.Now : DateTime.Now - Frost.IdleTime();
         var sw = _standby = new StandbyWindow(_media, manual, () => _settings.LyricsEnabled ? _currentLyrics : null, jango: _settings.JangoEnabled, status: status);
         sw.JangoOutfit = HolidayOutfit;
+        ShowSkyOn(sw);
         _standby.Closed += (_, _) =>
         {
             _standby = null;
@@ -2199,6 +2200,7 @@ public partial class NotchWindow : Window
         _awaySince = DateTime.Now;
         var w = new StandbyWindow(_media, manual: true, breakUntil: _breakUntil, jango: _settings.JangoEnabled);
         w.JangoOutfit = HolidayOutfit;
+        ShowSkyOn(w);
         _standby = w;
         w.EscapeAttempt += left => OnBreakEscape(left);
         w.EmergencyExit += () =>
