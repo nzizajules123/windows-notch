@@ -70,6 +70,22 @@ class MainActivity : ComponentActivity() {
         askMic.launch(perms.toTypedArray())
     }
 
+    /** QA from adb: am start -n com.windowsnotch.island/.MainActivity --es qa privacy|break|fireworks */
+    private fun qa(i: android.content.Intent?) {
+        // test builds only: other apps must not be able to pop the privacy screen or fireworks
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        when (i?.getStringExtra("qa")) {
+            "privacy" -> { moveTaskToBack(true); Weather.refresh(this) { runOnUiThread { Curtain.showPrivacy() } } }
+            "break" -> { moveTaskToBack(true); Weather.refresh(this) { runOnUiThread { Curtain.startBreak(2) } } }
+            "fireworks" -> { moveTaskToBack(true); Celebrate.fireworks(this, 8) }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        qa(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Device.init(this)
@@ -77,6 +93,7 @@ class MainActivity : ComponentActivity() {
         Voice.init(this)
         Updates.check(this)
         if (intent?.getBooleanExtra("install_update", false) == true) Updates.install(this)
+        qa(intent)
         enableEdgeToEdge()
         val prefs = getSharedPreferences("island", MODE_PRIVATE)
         Island.lyricsEnabled = prefs.getBoolean("lyrics", true)
@@ -239,6 +256,8 @@ private fun Setup(
         Toggle("Reminders talk ⏰", "When a to-do is due, the island starts a chat, tells you the task and gives ideas", Talk.flag(ctx0, "talk_reminders", true)) { Talk.setFlag(ctx0, "talk_reminders", it) }
         Toggle("Island starts chats 💬", "Now and then (max 3 a day, 9:00–21:00): news about your hobbies or a bit of history", Proactive.enabled(ctx0)) { Talk.setFlag(ctx0, "proactive", it) }
         Toggle("Healthy breaks ☕", "After 2 hours of screen time, a 5-minute break you can't skip (emergency: press and hold 5 s)", Breaks.enabled(ctx0)) { Breaks.set(ctx0, on = it) }
+        Toggle("Weather in the island 🌦️", "A little sky in the pill: the sun crossing it through the day, the moon at night, clouds, rain, snow and wind for where you are. Big on the privacy and break screens", Weather.enabled(ctx0)) { Weather.setEnabled(ctx0, it); if (it) Weather.refresh(ctx0) }
+        Toggle("Holiday mode 🎄", "In December: snow in the island, Christmas lights and a tree on the privacy and break screens, a daily countdown, fireworks at New Year", Holiday.enabled(ctx0)) { Holiday.setEnabled(ctx0, it) }
 
         var voiceOn by androidx.compose.runtime.remember { mutableStateOf(Voice.enabled) }
         val ctx = androidx.compose.ui.platform.LocalContext.current

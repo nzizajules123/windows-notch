@@ -1,5 +1,6 @@
 package com.windowsnotch.island
 
+import kotlin.math.roundToInt
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -595,6 +596,10 @@ class TalkService : Service() {
         .put(obj("privacy_screen", "Show or hide the privacy screen (a big clock that hides the phone's screen; it doesn't lock it).",
             "on" to JSONObject().put("type", "BOOLEAN").put("description", "true = show, false = hide"), required = listOf("on")))
         .put(fn("break_status", "How long until the user's next phone break, or how much of the current break is left."))
+        .put(fn("weather_now", "The weather right now where the user is (the island shows it as a little sky in the pill): sunny/cloudy/rain/snow/wind, temperature, sunrise and sunset. For 'what's the weather?', 'is it going to rain?', 'how hot is it?'."))
+        .put(obj("set_weather_city", "Change which city the weather is for, when the automatic location is wrong: 'set my weather to Kigali'. Empty = automatic again.",
+            "city" to str("The city, e.g. 'Kigali' or 'Lyon, France'; empty for automatic"), required = listOf("city")))
+        .put(fn("show_fireworks", "Fireworks burst out of the island for a few seconds: 'show me fireworks', 'celebrate!', 'happy new year!'."))
         .put(obj("take_break_now", "Start a phone break right now, as long as the user wants; it can't be cancelled. Only when the user asks for a break.",
             "minutes" to JSONObject().put("type", "INTEGER").put("description", "How long (1-120). Leave out for the usual length.")))
         .put(obj("schedule_break", "Plan a phone break for later, at a time the user chooses and for as long as they want. Once planned it can't be cancelled.",
@@ -721,6 +726,18 @@ class TalkService : Service() {
             }.getOrElse { "Couldn't save it: ${it.message}" }
             "privacy_screen" -> if (a.optBoolean("on")) { if (Curtain.showPrivacy()) "The privacy screen is on. Tap it to go back." else "The privacy screen needs the island turned on." }
                 else if (Curtain.onBreak) "It's break time: the screen stays until the break is over." else { Curtain.hide(); "The privacy screen is off." }
+            "weather_now", "set_weather_city" -> {
+                if (name == "set_weather_city") Weather.setCity(this, a.optString("city"))
+                if (!Weather.hasData || name == "set_weather_city" || System.currentTimeMillis() - Weather.updated > 20 * 60_000L) {
+                    val latch = java.util.concurrent.CountDownLatch(1)
+                    Weather.refresh(this) { latch.countDown() }
+                    latch.await(15, java.util.concurrent.TimeUnit.SECONDS)
+                }
+                if (!Weather.hasData) "Couldn't get the weather right now (no internet, or the place couldn't be found)."
+                else "Weather${if (Weather.place.isNotEmpty()) " in " + Weather.place else ""}: ${Weather.describe()}, ${Weather.tempC.roundToInt()}°C, wind ${Weather.windKmh.roundToInt()} km/h. " +
+                    "Sunrise ${hm(Weather.sunrise)}, sunset ${hm(Weather.sunset)}. Tell them briefly and naturally."
+            }
+            "show_fireworks" -> { android.os.Handler(android.os.Looper.getMainLooper()).post { Celebrate.fireworks(this, 8) }; "Fireworks are bursting out of the island now. Say something short and cheerful." }
             "break_status" -> when {
                 Curtain.onBreak -> "On a break now."
                 !Breaks.enabled(this) -> "Breaks are switched off."
@@ -761,4 +778,5 @@ class TalkService : Service() {
             else -> ChatAI.act(this, name, a) ?: PhoneControl.act(this, name, a) ?: "Unknown action."
         }
     }
+    private fun hm(ms: Long) = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(ms))
 }

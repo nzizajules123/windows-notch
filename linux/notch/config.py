@@ -48,6 +48,10 @@ DEFAULTS = {
     "scheduled_break_minutes": 5,
     "auto_update": True,
     "collapse_delay": 3.0,
+    "weather": True,               # the live weather as a little sky in the pill (big on the privacy / break screens)
+    "weather_city": "",            # a city chosen for the weather; empty = found automatically
+    "holiday": True,               # Christmas / New Year: snow, lights, a tree, countdowns, fireworks
+    "holiday_greeted": "",
 }
 
 

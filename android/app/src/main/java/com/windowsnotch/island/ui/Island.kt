@@ -1,5 +1,7 @@
 package com.windowsnotch.island.ui
 
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -343,6 +345,9 @@ private fun Collapsed(geo: Geo, pillH: Float, camGap: Float, media: MediaInfo?, 
     LaunchedEffect(Unit) { while (true) { clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()); delay(5000) } }
     // while music plays the pill is about the song: the eyes step aside, lyrics run underneath
     val eyesA by androidx.compose.animation.core.animateFloatAsState(if (playing || volume != null) 0f else 1f, tween(260), label = "eyesA")
+  Box(Modifier.fillMaxSize()) {
+  // the weather (and Christmas snow) behind the clock and the eyes; not while music or the volume takes the pill
+  if (!playing && volume == null) PillSky(pillH)
   Column(Modifier.fillMaxSize()) {
     Row(Modifier.fillMaxWidth().height(pillH.dp).padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -382,6 +387,25 @@ private fun Collapsed(geo: Geo, pillH: Float, camGap: Float, media: MediaInfo?, 
         }
     }
   }
+  }
+}
+
+/** The little sky in the pill: the real weather, and snow in the holiday season. 15 frames a second while shown. */
+@Composable
+private fun PillSky(pillH: Float) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scene = remember { com.windowsnotch.island.SkyScene(big = false) }
+    var frame by remember { mutableLongStateOf(0L) }
+    val updated = com.windowsnotch.island.Weather.updated   // recompose when a new forecast arrives
+    LaunchedEffect(Unit) { while (true) { delay(66); frame = System.nanoTime() } }
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(pillH.dp)) {
+        val sky = com.windowsnotch.island.Weather.now(ctx)
+        val christmas = com.windowsnotch.island.Holiday.active(ctx)
+        if (sky == null && !christmas) return@Canvas
+        frame.let { }; updated.let { }
+        scene.step(0.066f, size.width, size.height, sky, christmas)
+        drawIntoCanvas { scene.draw(it.nativeCanvas, sky, christmas, com.windowsnotch.island.Holiday.season() == "newyear") }
+    }
 }
 
 // =====================================================================================

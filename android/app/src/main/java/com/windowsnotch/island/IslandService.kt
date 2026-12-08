@@ -84,6 +84,8 @@ class IslandService : AccessibilityService() {
                     kotlinx.coroutines.delay(400)
                 }
                 Breaks.tick(this@IslandService)
+                Holiday.tick(this@IslandService)
+                if (loops % 60 == 0) Weather.refresh(this@IslandService)   // every 15 minutes (and right away)
                 if (loops++ % 4 == 3) Proactive.maybe(this@IslandService)   // about once a minute
                 Updates.check(this@IslandService)   // at most every 6 hours
                 kotlinx.coroutines.delay(15_000)

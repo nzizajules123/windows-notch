@@ -21,7 +21,7 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("PangoCairo", "1.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
-from . import files, lyrics, system, todo as todomod, updater, youtube  # noqa: E402
+from . import files, lyrics, sky, system, todo as todomod, updater, youtube  # noqa: E402
 from .audio import Mic, available as audio_available  # noqa: E402
 from .claps import ClapAnalyzer  # noqa: E402
 from .config import DATA_DIR, VERSION, Settings, log  # noqa: E402
@@ -340,8 +340,21 @@ class Curtain(Gtk.Window):
         hint.get_style_context().add_class("hint")
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         outer.pack_start(box, True, True, 0)
-        outer.pack_end(hint, False, False, 30)
-        self.add(outer)
+        # the weather drawn big and, in the season, Christmas lights, a tree and a snowbank behind the clock
+        self.christmas = app.holiday_on()
+        self.scene = sky.SkyScene(big=True) if (app.sky_now() or self.christmas) else None
+        outer.pack_end(hint, False, False, 30 + (70 if self.christmas else 0))
+        if self.scene:
+            self.sky_last = time.monotonic()
+            area = Gtk.DrawingArea()
+            area.connect("draw", self._draw_sky)
+            overlay = Gtk.Overlay()
+            overlay.add(area)
+            overlay.add_overlay(outer)
+            self.add(overlay)
+            GLib.timeout_add(100, lambda: (area.queue_draw(), self.get_visible() or self.get_realized())[1])
+        else:
+            self.add(outer)
         self.add_events(Gdk.EventMask.KEY_PRESS_MASK | Gdk.EventMask.KEY_RELEASE_MASK | Gdk.EventMask.BUTTON_PRESS_MASK)
         self.connect("key-press-event", self._key)
         self.connect("key-release-event", lambda w, e: setattr(self, "emergency_since", None) if e.keyval in (Gdk.KEY_e, Gdk.KEY_E) else None)
@@ -349,6 +362,14 @@ class Curtain(Gtk.Window):
         self.connect("delete-event", lambda *a: not self.allow_close)
         self._tick()
         GLib.timeout_add(1000, self._tick)
+
+    def _draw_sky(self, w, cr):
+        now = time.monotonic()
+        dt_, self.sky_last = min(0.25, now - self.sky_last), now
+        s = self.app.sky_now()
+        self.scene.step(dt_, w.get_allocated_width(), w.get_allocated_height(), s, self.christmas)
+        self.scene.draw(cr, s, self.christmas, sky.season() == "newyear")
+        return False
 
     def show_it(self):
         # cover the monitor ourselves too: fullscreen() alone needs a cooperating window manager
@@ -474,6 +495,16 @@ class Island(Gtk.Window):
         self.show_all()
         self._after_show()
         self._place()
+        # the weather and the holiday season (a test can force a sky: --sky rain|snow|clear|cloudy|thunder|fog[,night][,0.5])
+        self.weather = sky.Weather()
+        self.pill_sky = sky.SkyScene(big=False)
+        self.sky_preview = None
+        if "--sky" in sys.argv:
+            parts = sys.argv[sys.argv.index("--sky") + 1].split(",")
+            f = next((float(p) for p in parts[1:] if p.replace(".", "", 1).isdigit()), 0.45)
+            self.sky_preview = ({"partly": sky.PARTLY}.get(parts[0], parts[0]), "windy" in parts, f, "night" in parts)
+        if self.s["weather"]:
+            GLib.timeout_add_seconds(5, lambda: (self.weather.refresh(self.s["weather_city"] or None), False)[1])
         GLib.timeout_add(60, self._frame)
         GLib.timeout_add(1000, self._second)
         GLib.timeout_add_seconds(15, self._quarter_minute)
@@ -648,6 +679,17 @@ class Island(Gtk.Window):
         playing = bool(t and t.playing)
         self._background(cr, W, H, 19, 1.0 if playing else 0.0)
         top = self.PILL[1] / 2
+        if not playing and not self.talk.active:
+            s, xmas = self.sky_now(), self.holiday_on()
+            if s or xmas:
+                now = time.monotonic()
+                dt_, self._sky_t = min(0.25, now - getattr(self, "_sky_t", now)), now
+                self.pill_sky.step(dt_, W, self.PILL[1], s, xmas)
+                cr.save()
+                rounded(cr, 0.5, 0.5, W - 1, H - 1, 19)
+                cr.clip()
+                self.pill_sky.draw(cr, s, xmas, sky.season() == "newyear")
+                cr.restore()
         x = 14
         if playing:
             self._draw_art(cr, 9, top - 12, 24, 7)
@@ -1326,7 +1368,8 @@ class Island(Gtk.Window):
         grid = Gtk.Grid(column_spacing=14, row_spacing=6)
         self.switches = {}
         rows = [("claps", "Claps 👏  (×2 lock · ×4 talk)"), ("eyes_talk", "Eyes talk"), ("breaks", "Breaks (5 min every 2 h)"),
-                ("auto_update", "Auto-update"), ("autostart", "Start at login"), ("proactive_chats", "Chats on its own")]
+                ("auto_update", "Auto-update"), ("autostart", "Start at login"), ("proactive_chats", "Chats on its own"),
+                ("weather", "Weather in the notch 🌦"), ("holiday", "Holiday mode 🎄")]
         for i, (key, label) in enumerate(rows):
             sw = Gtk.Switch(valign=Gtk.Align.CENTER)
             sw.set_active(self._autostart_on() if key == "autostart" else bool(self.s.get(key)))
@@ -1357,6 +1400,8 @@ class Island(Gtk.Window):
             self._start_claps() if on else self._stop_claps()
         if key == "breaks":
             self.work_seconds, self.break_warned = 0, False
+        if key == "weather" and on:
+            self.weather.refresh(self.s["weather_city"] or None)
 
     AUTOSTART = os.path.expanduser("~/.config/autostart/notch.desktop")
 
@@ -1486,7 +1531,49 @@ class Island(Gtk.Window):
         self._n = getattr(self, "_n", 0) + 1
         if self._n % 4 == 0:
             self._maybe_proactive()
+        if self._n % 60 == 0 and self.s["weather"]:
+            self.weather.refresh(self.s["weather_city"] or None)
+        self._holiday_tick()
         return True
+
+    # ------------------------------------------------------------------ the weather and the holiday season
+    def sky_now(self):
+        if self.sky_preview:
+            return self.sky_preview
+        return self.weather.now() if self.s["weather"] else None
+
+    def holiday_on(self):
+        return bool(self.s["holiday"]) and bool(sky.season())
+
+    def _holiday_tick(self):
+        if not self.holiday_on():
+            return
+        today = dt.date.today()
+        if self.s.get("holiday_greeted") != today.isoformat():
+            self.s["holiday_greeted"] = today.isoformat()
+            self.s.save()
+            g = sky.greeting(today)
+            if g:
+                self.say(g, 6)
+            if today.month == 1 and today.day == 1:
+                self.fireworks(9)
+        now = dt.datetime.now()
+        if now.month == 12 and now.day == 31 and now.hour == 23 and now.minute >= 59 and not getattr(self, "_counting", False):
+            self._counting = True
+            midnight = dt.datetime(now.year + 1, 1, 1)
+            for s in range(10, 0, -1):
+                ms = int(((midnight - dt.timedelta(seconds=s)) - dt.datetime.now()).total_seconds() * 1000)
+                if ms > 0:
+                    GLib.timeout_add(ms, lambda s=s: (self.say(f"🎆  {s}", 1.1), False)[1])
+            ms = max(0, int((midnight - dt.datetime.now()).total_seconds() * 1000))
+            GLib.timeout_add(ms, lambda: (self.say(f"🎆 Happy New Year {midnight.year}! 🎉", 9), self.fireworks(14),
+                                          self.s.__setitem__("holiday_greeted", midnight.date().isoformat()), self.s.save(),
+                                          setattr(self, "_counting", False), False)[5])
+
+    def fireworks(self, seconds):
+        display = Gdk.Display.get_default()
+        geo = (display.get_primary_monitor() or display.get_monitor(0)).get_geometry()
+        sky.Fireworks(geo.x + geo.width / 2, geo.y + self.PILL[1] + 6, seconds)
 
     def say(self, s, secs=3):
         if not self.s["eyes_talk"] and not s.startswith(("⏰", "👏", "⚠", "Update")):
@@ -1730,6 +1817,21 @@ class Island(Gtk.Window):
         if name == "lock_pc":
             GLib.timeout_add(1200, lambda: (system.lock_screen(), False)[1])
             return "Locking the PC now.", True
+        if name in ("weather_now", "set_weather_city"):
+            if name == "set_weather_city":
+                self.s["weather_city"] = g("city"); self.s.save()
+            if name == "set_weather_city" or not self.weather.has_data or time.time() - self.weather.updated > 1200:
+                done = threading.Event()
+                self.weather.refresh(self.s["weather_city"] or None, done.set)
+                done.wait(15)
+            w = self.weather
+            if not w.has_data:
+                return "Couldn't get the weather right now (no internet, or the place couldn't be found).", False
+            return (f"Weather{' in ' + w.place if w.place else ''}: {w.describe()}, {w.temp:.0f}°C, wind {w.wind:.0f} km/h. "
+                    f"Sunrise {w.sunrise:%H:%M}, sunset {w.sunset:%H:%M}. Tell them briefly and naturally."), False
+        if name == "show_fireworks":
+            on_main(self.fireworks, 8)
+            return "Fireworks are bursting out of the notch now. Say something short and cheerful.", False
         if name == "privacy_screen":
             if a.get("on"):
                 self.privacy(True)
@@ -2075,6 +2177,9 @@ TOOLS = [
     _fn("add_todo", "Add a task to the user's to-do list. Include any time in the text so a reminder is set (e.g. 'call mom at 5pm', 'stretch in 20 minutes').", ["text"], text=_s("The task with its time, if any")),
     _fn("lock_pc", "Lock the PC. Only when the user clearly asks to lock it. The chat ends after your short reply."),
     _fn("privacy_screen", "Show or hide the privacy screen (a big clock that hides the screen; it doesn't lock it).", ["on"], on={"type": "BOOLEAN"}),
+    _fn("weather_now", "The weather right now where the user is (the notch shows it as a little sky in the pill): sunny/cloudy/rain/snow/wind, temperature, sunrise and sunset. For 'what's the weather?', 'is it going to rain?'."),
+    _fn("set_weather_city", "Change which city the weather is for, when the automatic location is wrong: 'set my weather to Kigali'. Empty = automatic again.", ["city"], city=_s("The city, e.g. 'Kigali'; empty for automatic")),
+    _fn("show_fireworks", "Fireworks burst out of the notch for a few seconds: 'show me fireworks', 'celebrate!'."),
     _fn("write_file", "Write something the user asked for (letter, email, essay, notes, a list, code…) and save it as a file where they want. Compose the complete text yourself (# headings, - bullets, **bold**). Default folder: Documents/Notch.",
         ["content", "file_name"], content=_s("The full text"), file_name=_s("A short file name"),
         folder=_s("Desktop, Documents, Downloads, a sub-folder like 'Documents/Letters', or a full path"),

@@ -434,6 +434,13 @@ music plays the eyes step aside for the artwork and equaliser, and the current l
 - **Writes for you**: letters, notes, essays, code. It saves them as Word or text files in Documents/Notch, Download
   or a folder you name, then opens them.
 - **Privacy screen**: "put on privacy" covers the phone with a big clock; tap to go back.
+- **The sky 🌦️** (switch on the setup screen): the small pill shows the real weather where you are. The sun crosses it
+  from sunrise to sunset, the moon (in its real phase) and stars come out at night, and clouds, rain, snow, fog, wind
+  and thunder follow the weather. The privacy and break screens show it big. Ask "what's the weather?", or "set my
+  weather city to Kigali" if the place is wrong. It uses Open-Meteo and needs no location permission.
+- **Holiday mode 🎄** (switch on the setup screen): in December, snow falls in the island, the privacy and break screens
+  get a string of twinkling Christmas lights, a decorated tree with presents and a snowbank, and the island counts down
+  ("🎄 18 days to Christmas!"). At New Year it counts the last 10 seconds, then fireworks burst out of the island.
 - **Healthy breaks ☕** (switch on the setup screen): after 2 hours of screen time, a 5-minute break screen you can't
   close early. The island keeps you company in a live chat and warns you if you try to leave. Emergency only: press
   and hold the screen for 5 seconds.
@@ -470,6 +477,12 @@ The notch for Linux desktops (Ubuntu, Debian, Fedora, Arch, openSUSE…), in [`l
 - **Healthy breaks**, plus breaks you ask for, now or at a set time. The break screen can't be closed early (emergency
   only: hold Ctrl+Shift+E for 5 s).
 - **Claps 👏:** two claps lock, four start a chat. Ignored while you type, while music plays, or while the notch talks.
+- **The sky 🌦️** (Control switch): the pill shows the real weather. The sun crosses it through the day, the moon and
+  stars come out at night, and clouds, rain, snow, fog, wind and thunder follow the weather. The privacy and break
+  screens show it big. Ask "what's the weather?" or "set my weather city to …".
+- **Holiday mode 🎄** (Control switch): in December, snow falls in the pill, the privacy and break screens get twinkling
+  Christmas lights, a decorated tree and a snowbank, and the notch counts down to Christmas and New Year, with fireworks
+  at midnight.
 - **Automatic updates** from the `linux-v…` GitHub releases, checked against their SHA-256.
 
 **Install:** download `NotchLinux-v*.tar.gz` from [Releases](../../releases), unpack it, and run:

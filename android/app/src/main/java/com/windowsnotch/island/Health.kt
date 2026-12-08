@@ -93,9 +93,12 @@ object Curtain {
         remaining = tv(48f, 255, true).apply { setTextColor(Color.rgb(127, 216, 255)) }
         tip = tv(17f, 210).apply { setPadding(60, 18, 60, 0) }
         warn = tv(15f, 255, true).apply { setTextColor(Color.rgb(255, 176, 64)); setPadding(40, 28, 40, 0); alpha = 0f }
+        val christmas = Holiday.active(ctx)
         val hint = tv(12f, 130).apply {
             text = if (until > 0) "The break ends by itself · emergency only: press and hold for 5 seconds" else "Tap to go back"
-            setPadding(30, 0, 30, 60)
+            // above the snowbank when the Christmas scene is up
+            setPadding(30, 0, 30, if (christmas) (ctx.resources.displayMetrics.heightPixels * 0.07f).toInt() + 60 else 60)
+            if (christmas) setTextColor(Color.argb(200, 255, 255, 255))
         }
         val column = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
@@ -107,6 +110,8 @@ object Curtain {
         }.apply {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(Color.rgb(28, 24, 52), Color.rgb(8, 8, 12), Color.rgb(4, 4, 6)))
+            // the weather drawn big and, in the season, the Christmas lights, tree and snow
+            if (Weather.now(ctx) != null || christmas) addView(SkyView(ctx, christmas, Holiday.season() == "newyear"), FrameLayout.LayoutParams(-1, -1))
             addView(column, FrameLayout.LayoutParams(-1, -1))
             addView(hint, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         }
