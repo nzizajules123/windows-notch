@@ -10,8 +10,10 @@
     <AssemblyName>WindowsNotch</AssemblyName>
     <RootNamespace>WindowsNotch</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- the logo: the notch pill with its eyes on the pink-to-purple tile (Explorer, taskbar, Alt+Tab, title bars) -->
+    <ApplicationIcon>Assets\WindowsNotch.ico</ApplicationIcon>
     <Product>Windows Notch</Product>
-    <Version>1.26.0</Version>
+    <Version>1.26.1</Version>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="128" alt="Windows Notch logo"></p>
+
 # Windows Notch
 
 A Dynamic-Island-style notch for Windows 10 / 11 (plus Android and Linux): a small pill with living eyes at the
