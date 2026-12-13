@@ -32,6 +32,7 @@ internal static class Native
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint vk);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -120,6 +121,35 @@ internal static class Native
     {
         var ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
         SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(ex | flags));
+    }
+
+    /// <summary>True when the active foreground app on the primary monitor is maximized or fullscreen.</summary>
+    public static bool IsForegroundAppMaximized(IntPtr ignoreHwnd1, IntPtr ignoreHwnd2)
+    {
+        var fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero || fg == ignoreHwnd1 || fg == ignoreHwnd2) return false;
+        if (IsIconic(fg) || !IsWindowVisible(fg)) return false;
+
+        var cls = new StringBuilder(64);
+        GetClassName(fg, cls, cls.Capacity);
+        var c = cls.ToString();
+        if (c is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "NotifyIconOverflowWindow")
+            return false;
+
+        var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfo(MonitorFromWindow(fg, 2), ref mi)) return false;
+        // Only react to apps on the primary monitor where the orb lives
+        if ((mi.dwFlags & 1) == 0) return false;
+
+        if (IsZoomed(fg)) return true;
+
+        if (!GetWindowRect(fg, out var r)) return false;
+        // Catch borderless fullscreen / snapped-full windows that fill the monitor or work area
+        var coversMonitor = r.Left <= mi.rcMonitor.Left + 2 && r.Top <= mi.rcMonitor.Top + 2 &&
+                            r.Right >= mi.rcMonitor.Right - 2 && r.Bottom >= mi.rcMonitor.Bottom - 2;
+        var coversWork = r.Left <= mi.rcWork.Left + 2 && r.Top <= mi.rcWork.Top + 2 &&
+                         r.Right >= mi.rcWork.Right - 2 && r.Bottom >= mi.rcWork.Bottom - 2;
+        return coversMonitor || coversWork;
     }
 
     public static BitmapSource? IconToBitmap(IntPtr hIcon, bool destroy)

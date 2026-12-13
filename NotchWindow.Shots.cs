@@ -57,7 +57,35 @@ public partial class NotchWindow
         return new Rect(SystemParameters.PrimaryScreenWidth / 2 - 110, 6, 220, 34);
     }
 
+    private bool _notchHiddenForOrb;
     private bool OrbReplacesNotch => _talk.Active && _settings.RainbowGlow;
+
+    /// <summary>Hides or restores the entire top notch pill, its dark shadow, glow, blur, and hot zone.</summary>
+    private void SetNotchHiddenForOrb(bool hidden)
+    {
+        if (hidden)
+        {
+            var first = !_notchHiddenForOrb;
+            _notchHiddenForOrb = true;
+            NotchHost.IsHitTestVisible = false;
+            TopHotZone.IsHitTestVisible = false;
+            if (first || NotchHost.Opacity > 0.01) Motion.To(NotchHost, OpacityProperty, 0, 220);
+            if (first || NotchShadow.Opacity > 0.01) Motion.To(NotchShadow, OpacityProperty, 0, 220);
+            if (first || NotchGlow.Opacity > 0.01) Motion.To(NotchGlow, OpacityProperty, 0, 220);
+            SetBlur(false);
+            HideBubble();
+            return;
+        }
+        _notchHiddenForOrb = false;
+        NotchHost.IsHitTestVisible = true;
+        TopHotZone.IsHitTestVisible = true;
+        if (!_intro && _standby == null)
+        {
+            Motion.To(NotchHost, OpacityProperty, 1, 260);
+            Motion.To(NotchShadow, OpacityProperty, _mode == Mode.Collapsed ? 0.55 : 1, 260);
+            SetBlur(true);
+        }
+    }
 
     /// <summary>Follows the voice chat: hides the top notch pill and replaces it with the Liquid-Glass Voice Orb.</summary>
     private void UpdateGlow(LiveTalkService.TalkState st)
@@ -65,28 +93,23 @@ public partial class NotchWindow
         if (st == LiveTalkService.TalkState.Off || !_settings.RainbowGlow)
         {
             _orb?.Leave();
-            if (_orb != null) _orb.Caption = null;
-            NotchHost.IsHitTestVisible = true;
-            if (!_intro && _standby == null)
-            {
-                Motion.To(NotchHost, OpacityProperty, 1, 260);
-                SetBlur(true);
-            }
+            SetNotchHiddenForOrb(false);
             return;
         }
-        _orb ??= new VoiceOrb(OrbAnchor, () => _talk.MicLevel, () => ToggleLiveTalk("orb"));
+        _orb ??= new VoiceOrb(
+            OrbAnchor,
+            () => _talk.MicLevel,
+            () => ToggleLiveTalk("orb"),
+            () => Native.IsForegroundAppMaximized(_hwnd, _orb?.Handle ?? IntPtr.Zero));
         _orb.State = st switch
         {
             LiveTalkService.TalkState.Speaking => VoiceOrb.Mode.Speaking,
             LiveTalkService.TalkState.Listening => VoiceOrb.Mode.Listening,
             _ => VoiceOrb.Mode.Connecting,
         };
-        _orb.Caption = _liveLine;
         _orb.Appear();
-        // Hide the top notch pill while live voice chat is active so only the Liquid-Glass Orb remains
-        NotchHost.IsHitTestVisible = false;
-        Motion.To(NotchHost, OpacityProperty, 0, 220);
-        SetBlur(false);
+        // Completely hide the top notch pill, its dark shadow, glow, and blur so only the Voice Orb is visible
+        SetNotchHiddenForOrb(true);
     }
 
     private void ShotsChip_Click(object sender, RoutedEventArgs e)

@@ -2388,6 +2388,7 @@ public partial class NotchWindow : Window
     // =======================================================================
     private void Notch_MouseEnter(object sender, MouseEventArgs e)
     {
+        if (OrbReplacesNotch) return;
         _collapseTimer.Stop();
         if (!Expanded) _hoverIntent.Start();
     }
@@ -2406,7 +2407,7 @@ public partial class NotchWindow : Window
 
     private void Expand()
     {
-        if (Expanded || _intro) return;
+        if (Expanded || _intro || OrbReplacesNotch) return;
         var wasPeek = _mode == Mode.Peek;
         if (_bannerOpen) CloseBanner(instant: true);
         HideBubble();
@@ -2482,7 +2483,7 @@ public partial class NotchWindow : Window
         Motion.To(Ambient, OpacityProperty, 1, ms);
         Motion.To(PillGlass, OpacityProperty, 1, ms);
         Motion.To(Rim, OpacityProperty, 0.8, ms);
-        Motion.To(NotchShadow, OpacityProperty, 0.55, ms);
+        Motion.To(NotchShadow, OpacityProperty, OrbReplacesNotch ? 0 : 0.55, ms);
         RefreshPillFrost();
     }
 
@@ -2544,7 +2545,7 @@ public partial class NotchWindow : Window
     /// <summary>Opens the island as a pop-up card (notification, track, power, device) for <paramref name="ms"/>.</summary>
     private bool ShowCard(UIElement view, double w, double h, int ms)
     {
-        if (Expanded || _countdown > 0 || _intro) return false;
+        if (Expanded || _countdown > 0 || _intro || OrbReplacesNotch) return false;
         if (_hudShown) { _hudTimer.Stop(); _hudShown = false; HudLeft.Visibility = HudRight.Visibility = Visibility.Collapsed; MiniLeft.Visibility = MiniRight.Visibility = Visibility.Visible; MiniLeft.Opacity = MiniRight.Opacity = 1; }
         if (_mode != Mode.Peek)
         {
@@ -2709,7 +2710,14 @@ public partial class NotchWindow : Window
 
     private void UpdateFullscreenFade()
     {
-        if (!_settings.HideInFullscreen || _mode != Mode.Collapsed || App.SnapshotDir != null || _intro) return;
+        if (App.SnapshotDir != null || _intro) return;
+        // While live AI voice chat is active with the Voice Orb, keep the top notch pill and its shadow completely hidden.
+        if (OrbReplacesNotch)
+        {
+            SetNotchHiddenForOrb(true);
+            return;
+        }
+        if (!_settings.HideInFullscreen || _mode != Mode.Collapsed) return;
         var fg = Native.GetForegroundWindow();
         var full = false;
         if (fg != IntPtr.Zero && fg != _hwnd && Native.GetWindowRect(fg, out var r))
@@ -2724,14 +2732,6 @@ public partial class NotchWindow : Window
                     full = r.Left <= mi.rcMonitor.Left && r.Top <= mi.rcMonitor.Top &&
                            r.Right >= mi.rcMonitor.Right && r.Bottom >= mi.rcMonitor.Bottom;
             }
-        }
-        // While live AI voice chat is active with the Liquid-Glass Orb, keep the top notch pill hidden.
-        if (OrbReplacesNotch)
-        {
-            NotchHost.IsHitTestVisible = false;
-            if (NotchHost.Opacity > 0.01) Motion.To(NotchHost, OpacityProperty, 0, 220);
-            SetBlur(false);
-            return;
         }
         // 0.02 instead of 0 keeps the pixels hit-testable so hovering still opens it.
         var target = full && !Notch.IsMouseOver ? 0.02 : 1;
@@ -3785,8 +3785,8 @@ public partial class NotchWindow : Window
         _talk.Exchange += (you, notch) => _memory.Add(you, notch);
         _talk.ToolHandler = (name, args) => Dispatcher.InvokeAsync(() => RunVoiceActionAsync(name, args)).Task.Unwrap();
         _talk.StateChanged += (st, msg) => Dispatcher.BeginInvoke(() => OnLiveState(st, msg));
-        _talk.ModelText += t => Dispatcher.BeginInvoke(() => { _liveLine = "✨  " + Tail(t); if (_orb != null) _orb.Caption = _liveLine; RefreshLiveLine(); });
-        _talk.UserText += t => Dispatcher.BeginInvoke(() => { _liveLine = "🗣  " + Tail(t); if (_orb != null) _orb.Caption = _liveLine; RefreshLiveLine(); });
+        _talk.ModelText += t => Dispatcher.BeginInvoke(() => { _liveLine = "✨  " + Tail(t); RefreshLiveLine(); });
+        _talk.UserText += t => Dispatcher.BeginInvoke(() => { _liveLine = "🗣  " + Tail(t); RefreshLiveLine(); });
         UpdateTalkUi();
     }
 
