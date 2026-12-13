@@ -299,6 +299,7 @@ class TalkService : Service() {
 
     private fun setState(s: String, line: String?) = main.post {
         Island.talkState = s
+        if (s == "off" || s == "connecting") Island.talkLevel = 0f
         if (line != null || s == "off" || s == "connecting") Island.talkLine = line
     }
 
@@ -491,10 +492,18 @@ class TalkService : Service() {
                 for (i in 0 until n) { val s = src[i].toInt(); bytes[2 * i] = (s and 0xFF).toByte(); bytes[2 * i + 1] = (s shr 8 and 0xFF).toByte() }
                 send(JSONObject().put("realtimeInput", JSONObject().put("audio", JSONObject()
                     .put("data", Base64.encodeToString(bytes, Base64.NO_WRAP)).put("mimeType", "audio/pcm;rate=16000"))))
-                if (!talking && src !== silence && rms(buf, n) > 600) lastActivity = now
+                val micRms = if (!talking && src !== silence) rms(buf, n) else 0.0
+                if (micRms > 600) lastActivity = now
+                if (!talking) {
+                    val lvl = ((micRms - 250.0) / 3600.0).toFloat().coerceIn(0f, 1f)
+                    main.post { Island.talkLevel = Island.talkLevel * 0.55f + lvl * 0.45f }
+                }
                 val limit = if (music) 15 * 60_000L else 75_000L
                 if (!keepAlive && now - lastActivity > limit) { end("Talk ended — quiet for a while"); break }
-                if (Island.talkState == "speaking" && now > speakingUntil + 400) setState("listening", null)
+                if (Island.talkState == "speaking" && now > speakingUntil + 400) {
+                    main.post { Island.talkLevel = 0f }
+                    setState("listening", null)
+                }
             }
         }
     }
@@ -506,7 +515,23 @@ class TalkService : Service() {
         val ms = pcm.size / 2 * 1000L / OUT_RATE
         val now = SystemClock.elapsedRealtime()
         speakingUntil = max(speakingUntil, now) + ms
+        val lvl = ((pcmRms(pcm) - 300.0) / 5500.0).toFloat().coerceIn(0.08f, 1f)
+        main.post { Island.talkLevel = Island.talkLevel * 0.45f + lvl * 0.55f }
         outQueue.offer(pcm)
+    }
+
+    private fun pcmRms(pcm: ByteArray): Double {
+        val samples = pcm.size / 2
+        if (samples <= 0) return 0.0
+        var s = 0.0
+        var i = 0
+        while (i + 1 < pcm.size) {
+            val v = (pcm[i].toInt() and 0xFF) or (pcm[i + 1].toInt() shl 8)
+            val signed = v.toShort().toDouble()
+            s += signed * signed
+            i += 2
+        }
+        return sqrt(s / samples)
     }
 
     private fun rms(b: ShortArray, n: Int): Double { var s = 0.0; for (i in 0 until n) s += b[i].toDouble() * b[i]; return sqrt(s / max(1, n)) }
@@ -537,6 +562,12 @@ class TalkService : Service() {
             "add to-dos with reminders, go to the home screen and lock the phone. You also control the phone itself: the volume, the flashlight, any settings panel " +
             "(Wi-Fi, Bluetooth, mobile data, display, battery…), going back, recent apps, notifications, quick settings, screenshots, the power menu, " +
             "alarms and timers in the clock app, opening the dialer with a number, and checking the phone's health (battery, memory, storage). " +
+            "You also have full hands-free control over the screen: you can read what is on screen (read_screen), tap or long-press buttons and items (tap_element), " +
+            "scroll in any direction (scroll_screen), keep scrolling until a specific item appears (scroll_to), search inside any app (search_in_app), swipe (swipe_screen), " +
+            "and type, append, clear, or submit text directly into whichever input box is currently active (type_text, clear_text, press_enter). " +
+            "When the user is about to type and asks you to write something, call type_text right away (leave target empty to write into the active field; use append=true if they say add/continue; use submit=true if they say send/search). " +
+            "When tapping something you haven't seen yet, call read_screen first if needed. " +
+            "You can also call people now (call_contact) or schedule a call for a specific time (schedule_call, e.g. 'at 5pm call my mother'), and list or cancel scheduled calls. " +
             "When the user asks, call the tool straight away, then say in a few words what you did. " +
             "When the user wants to stop talking (goodbye, stop, stop listening, switch off, turn off, that's all), call end_chat right away and say a one-line goodbye; never keep the chat going after that. " +
             "You chat with people for the user (WhatsApp, Instagram, Telegram…): 'tell Mama I'm on my way', 'reply to Ana: see you at 8', 'what did Bro say?'. " +
@@ -616,15 +647,47 @@ class TalkService : Service() {
             "break_minutes" to JSONObject().put("type", "INTEGER").put("description", "Length of each break (1-30)")))
         .put(fn("forget_memory", "Forget the earlier conversations the notch remembers. Only when the user asks."))
         .put(fn("end_chat", "End this voice chat and stop listening. Call it as soon as the user says goodbye, 'stop', 'stop listening', 'switch off', 'turn off', 'that's all' or similar; say a very short goodbye. It stays off until they start it again."))
-        .also { arr -> PhoneControl.tools().forEach { arr.put(it) }; ChatAI.tools().forEach { arr.put(it) } }
+        .also { arr ->
+            PhoneControl.tools().forEach { arr.put(it) }
+            ChatAI.tools().forEach { arr.put(it) }
+            ScreenAgent.tools().forEach { arr.put(it) }
+            ScheduledCalls.tools().forEach { arr.put(it) }
+        }
 
     private fun runTools(calls: JSONArray) {
-        main.post {
+        val hasScreenTool = (0 until calls.length()).any { ScreenAgent.handles(calls.getJSONObject(it).optString("name")) }
+        if (!hasScreenTool) {
+            main.post {
+                val out = JSONArray()
+                for (i in 0 until calls.length()) {
+                    val c = calls.getJSONObject(i)
+                    val name = c.optString("name"); val args = c.optJSONObject("args") ?: JSONObject()
+                    val result = runCatching { act(name, args) }.getOrElse { "That didn't work: ${it.message}" }
+                    out.put(JSONObject().put("id", c.opt("id")).put("name", name).put("response", JSONObject().put("result", result)))
+                }
+                lastActivity = SystemClock.elapsedRealtime()
+                send(JSONObject().put("toolResponse", JSONObject().put("functionResponses", out)))
+            }
+            return
+        }
+        thread(name = "talk-screen") {
             val out = JSONArray()
             for (i in 0 until calls.length()) {
                 val c = calls.getJSONObject(i)
                 val name = c.optString("name"); val args = c.optJSONObject("args") ?: JSONObject()
-                val result = runCatching { act(name, args) }.getOrElse { "That didn't work: ${it.message}" }
+                val result = if (ScreenAgent.handles(name)) {
+                    runCatching { ScreenAgent.act(this, name, args) ?: "Unknown action." }
+                        .getOrElse { "That didn't work: ${it.message}" }
+                } else {
+                    var r = "That didn't work."
+                    val latch = java.util.concurrent.CountDownLatch(1)
+                    main.post {
+                        r = runCatching { act(name, args) }.getOrElse { "That didn't work: ${it.message}" }
+                        latch.countDown()
+                    }
+                    latch.await(15, TimeUnit.SECONDS)
+                    r
+                }
                 out.put(JSONObject().put("id", c.opt("id")).put("name", name).put("response", JSONObject().put("result", result)))
             }
             lastActivity = SystemClock.elapsedRealtime()
@@ -775,7 +838,7 @@ class TalkService : Service() {
                     length = if (a.has("break_minutes")) a.optInt("break_minutes") else null)
                 if (Breaks.enabled(this)) "Breaks are on: ${Breaks.lengthMin(this)} minutes after every ${Breaks.everyMin(this)} minutes of use." else "Breaks are off."
             }
-            else -> ChatAI.act(this, name, a) ?: PhoneControl.act(this, name, a) ?: "Unknown action."
+            else -> ChatAI.act(this, name, a) ?: PhoneControl.act(this, name, a) ?: ScheduledCalls.act(this, name, a) ?: "Unknown action."
         }
     }
     private fun hm(ms: Long) = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(ms))

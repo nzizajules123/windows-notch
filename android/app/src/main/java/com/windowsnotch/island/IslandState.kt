@@ -3,6 +3,7 @@ package com.windowsnotch.island
 import android.media.session.MediaController
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -124,9 +125,10 @@ object Island {
         private set
     var talk by mutableStateOf(true)
 
-    /// Live talk with Gemini: "off", "connecting", "listening" or "speaking", and the caption shown under the pill.
+    /// Live talk with Gemini: "off", "connecting", "listening" or "speaking", live audio energy (0..1), and the caption.
     var talkState by mutableStateOf("off")
     var talkLine by mutableStateOf<String?>(null)
+    var talkLevel by mutableFloatStateOf(0f)
     val talking get() = talkState != "off"
 
     /** Speaks the eyes' words out loud when the voice is on (set by the island service). */

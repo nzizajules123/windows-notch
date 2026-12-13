@@ -4,5 +4,5 @@
     <string name="share_to_pc">Send to PC</string>
     <string name="a11y_label">Notch Island</string>
     <string name="listener_label">Notch Island media &amp; notifications</string>
-    <string name="a11y_description">Shows the Notch Island around your front camera: the little eyes, now-playing media with lyrics, notifications, charging and volume animations. It does not read or change what is on your screen.</string>
+    <string name="a11y_description">Shows the Notch Island around your front camera and lets the Notch voice assistant read the screen, tap buttons, scroll, search, and type into active fields when you ask it to.</string>
 </resources>

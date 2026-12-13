@@ -140,9 +140,8 @@ fun IslandRoot(geo: Geo, demo: Boolean = false) {
         geo.hasCutout -> 76f      // time + eyes | battery %
         else -> 56f
     }
-    // live talk captions win over lyrics under the pill
-    val talkLine = if (Island.talking) (Island.talkLine ?: if (Island.talkState == "connecting") "🎙  Connecting…" else "🎙  Listening…") else null
-    val ticker = (talkLine != null || lyric != null) && volume == null
+    // live talk uses the floating LiquidVoiceOrb below the pill; music lyrics run in the ticker when not talking
+    val ticker = !Island.talking && lyric != null && volume == null
     val (tw, th, tr) = when (mode) {
         Mode.Intro -> Triple(pillH, pillH, pillH / 2)
         Mode.Collapsed -> when {
@@ -257,7 +256,7 @@ fun IslandRoot(geo: Geo, demo: Boolean = false) {
                 },
         ) {
             when (mode) {
-                Mode.Collapsed -> Collapsed(geo, pillH, camGap, media, accent, volume, if (ticker) (talkLine ?: lyric) else null)
+                Mode.Collapsed -> Collapsed(geo, pillH, camGap, media, accent, volume, if (ticker) lyric else null)
                 Mode.Peek -> when (val p = peek) {
                     is IslandEvent.Reminder -> ReminderCard(
                         p.item, pillH,
@@ -286,7 +285,19 @@ fun IslandRoot(geo: Geo, demo: Boolean = false) {
             }
         }
         androidx.compose.animation.AnimatedVisibility(
-            visible = bubble != null && mode == Mode.Collapsed && !playing,   // the eyes step aside while music plays
+            visible = Island.talking && mode == Mode.Collapsed,
+            enter = fadeIn(tween(220)) + scaleIn(spring(0.55f, 420f), initialScale = 0.65f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)),
+            exit = fadeOut(tween(180)) + androidx.compose.animation.scaleOut(targetScale = 0.75f),
+        ) {
+            LiquidVoiceOrb(
+                state = Island.talkState,
+                level = Island.talkLevel,
+                caption = Island.talkLine,
+                onTapStop = { com.windowsnotch.island.TalkActivity.toggle(ctx) },
+            )
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = bubble != null && mode == Mode.Collapsed && !playing && !Island.talking,   // the eyes step aside while music or live talk is active
             enter = fadeIn(tween(160)) + scaleIn(spring(0.5f, 500f), initialScale = 0.5f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)),
             exit = fadeOut(tween(180)) + androidx.compose.animation.scaleOut(targetScale = 0.85f),
         ) {

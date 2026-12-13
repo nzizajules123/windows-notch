@@ -14,6 +14,9 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- "find my phone": vibrates while it rings -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- optional: lets the AI call saved contacts directly and look up phone numbers by name -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
 
     <!-- live talk: "open WhatsApp" needs to see the apps on the home screen, and the phone's voice engine -->
     <queries>
