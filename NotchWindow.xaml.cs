@@ -2725,6 +2725,14 @@ public partial class NotchWindow : Window
                            r.Right >= mi.rcMonitor.Right && r.Bottom >= mi.rcMonitor.Bottom;
             }
         }
+        // While live AI voice chat is active with the Liquid-Glass Orb, keep the top notch pill hidden.
+        if (OrbReplacesNotch)
+        {
+            NotchHost.IsHitTestVisible = false;
+            if (NotchHost.Opacity > 0.01) Motion.To(NotchHost, OpacityProperty, 0, 220);
+            SetBlur(false);
+            return;
+        }
         // 0.02 instead of 0 keeps the pixels hit-testable so hovering still opens it.
         var target = full && !Notch.IsMouseOver ? 0.02 : 1;
         if (Math.Abs(NotchHost.Opacity - target) > 0.01) Motion.To(NotchHost, OpacityProperty, target, 350);
@@ -3777,8 +3785,8 @@ public partial class NotchWindow : Window
         _talk.Exchange += (you, notch) => _memory.Add(you, notch);
         _talk.ToolHandler = (name, args) => Dispatcher.InvokeAsync(() => RunVoiceActionAsync(name, args)).Task.Unwrap();
         _talk.StateChanged += (st, msg) => Dispatcher.BeginInvoke(() => OnLiveState(st, msg));
-        _talk.ModelText += t => Dispatcher.BeginInvoke(() => { _liveLine = "✨  " + Tail(t); RefreshLiveLine(); });
-        _talk.UserText += t => Dispatcher.BeginInvoke(() => { _liveLine = "🗣  " + Tail(t); RefreshLiveLine(); });
+        _talk.ModelText += t => Dispatcher.BeginInvoke(() => { _liveLine = "✨  " + Tail(t); if (_orb != null) _orb.Caption = _liveLine; RefreshLiveLine(); });
+        _talk.UserText += t => Dispatcher.BeginInvoke(() => { _liveLine = "🗣  " + Tail(t); if (_orb != null) _orb.Caption = _liveLine; RefreshLiveLine(); });
         UpdateTalkUi();
     }
 

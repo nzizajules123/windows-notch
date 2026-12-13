@@ -40,18 +40,53 @@ public partial class NotchWindow
         ScreenshotFly.Play(path, pill, Land);
     }
 
-    /// <summary>Follows the voice chat: the orb is there while it's connecting, listening or speaking.</summary>
+    /// <summary>Top-center anchor for the Liquid-Glass Voice Orb (stays valid while the top notch pill hides during live talk).</summary>
+    private Rect? OrbAnchor()
+    {
+        if (_intro || _standby != null || Native.IsSessionLocked()) return null;
+        try
+        {
+            if (IsVisible && Notch.ActualWidth > 0 && Notch.ActualHeight > 0)
+            {
+                var r = Notch.TransformToAncestor(this).TransformBounds(new Rect(0, 0, Notch.ActualWidth, Notch.ActualHeight));
+                r.Offset(Left, Top);
+                return r;
+            }
+        }
+        catch { }
+        return new Rect(SystemParameters.PrimaryScreenWidth / 2 - 110, 6, 220, 34);
+    }
+
+    private bool OrbReplacesNotch => _talk.Active && _settings.RainbowGlow;
+
+    /// <summary>Follows the voice chat: hides the top notch pill and replaces it with the Liquid-Glass Voice Orb.</summary>
     private void UpdateGlow(LiveTalkService.TalkState st)
     {
-        if (st == LiveTalkService.TalkState.Off || !_settings.RainbowGlow) { _orb?.Leave(); return; }
-        _orb ??= new VoiceOrb(JangoAnchor, () => _talk.MicLevel);
+        if (st == LiveTalkService.TalkState.Off || !_settings.RainbowGlow)
+        {
+            _orb?.Leave();
+            if (_orb != null) _orb.Caption = null;
+            NotchHost.IsHitTestVisible = true;
+            if (!_intro && _standby == null)
+            {
+                Motion.To(NotchHost, OpacityProperty, 1, 260);
+                SetBlur(true);
+            }
+            return;
+        }
+        _orb ??= new VoiceOrb(OrbAnchor, () => _talk.MicLevel, () => ToggleLiveTalk("orb"));
         _orb.State = st switch
         {
             LiveTalkService.TalkState.Speaking => VoiceOrb.Mode.Speaking,
             LiveTalkService.TalkState.Listening => VoiceOrb.Mode.Listening,
             _ => VoiceOrb.Mode.Connecting,
         };
+        _orb.Caption = _liveLine;
         _orb.Appear();
+        // Hide the top notch pill while live voice chat is active so only the Liquid-Glass Orb remains
+        NotchHost.IsHitTestVisible = false;
+        Motion.To(NotchHost, OpacityProperty, 0, 220);
+        SetBlur(false);
     }
 
     private void ShotsChip_Click(object sender, RoutedEventArgs e)
