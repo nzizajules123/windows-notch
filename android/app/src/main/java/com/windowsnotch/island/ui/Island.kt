@@ -170,6 +170,8 @@ fun IslandRoot(geo: Geo, demo: Boolean = false) {
     LaunchedEffect(Island.eventId) {
         val e = Island.event ?: return@LaunchedEffect
         if (mode == Mode.Intro) return@LaunchedEffect
+        // while live voice chat is active, keep only the orb visible (except reminders)
+        if (Island.talking && e !is IslandEvent.Reminder) return@LaunchedEffect
         // while open only reminders interrupt (notifications are kept in the Alerts tab)
         if (mode == Mode.Expanded && (e !is IslandEvent.Reminder || Island.typing)) return@LaunchedEffect
         if (e is IslandEvent.Notification) {
@@ -208,6 +210,13 @@ fun IslandRoot(geo: Geo, demo: Boolean = false) {
     LaunchedEffect(mode) {
         if (mode != Mode.Expanded) { Island.typing = false; Island.openChat = null }
     }
+    // when live voice chat starts, collapse immediately so only the floating orb is visible
+    LaunchedEffect(Island.talking) {
+        if (Island.talking && mode != Mode.Intro) {
+            peek = null
+            mode = Mode.Collapsed
+        }
+    }
 
     val open = mode == Mode.Expanded || mode == Mode.Peek
     Box(Modifier.padding(top = top.dp).padding(horizontal = if (open) 10.dp else 0.dp).padding(bottom = if (open) 16.dp else 0.dp).wrapContentSize(),
@@ -230,7 +239,13 @@ fun IslandRoot(geo: Geo, demo: Boolean = false) {
         // smoked glass washed with the colour of what's playing (not flat black)
         val bg = if (open) Brush.verticalGradient(listOf(lerpC(Color(0xFF16161B), accent, 0.17f), Color(0xFF111115), Color(0xFF0C0C0F)))
                  else Brush.horizontalGradient(listOf(lerpC(Color(0xFF17171C), accent, 0.24f), Color(0xFF0E0E12), Color(0xFF0E0E12), lerpC(Color(0xFF17171C), accent, 0.14f)))
+        val orbOnly = Island.talking && mode == Mode.Collapsed
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = !orbOnly,
+            enter = fadeIn(tween(220)) + scaleIn(spring(0.65f, 400f), initialScale = 0.85f),
+            exit = fadeOut(tween(180)) + androidx.compose.animation.scaleOut(targetScale = 0.85f),
+        ) {
         Box(
             Modifier
                 .size(w.value.dp, h.value.dp)
@@ -284,15 +299,15 @@ fun IslandRoot(geo: Geo, demo: Boolean = false) {
                 Mode.Intro -> Unit
             }
         }
+        }
         androidx.compose.animation.AnimatedVisibility(
-            visible = Island.talking && mode == Mode.Collapsed,
+            visible = orbOnly,
             enter = fadeIn(tween(220)) + scaleIn(spring(0.55f, 420f), initialScale = 0.65f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)),
             exit = fadeOut(tween(180)) + androidx.compose.animation.scaleOut(targetScale = 0.75f),
         ) {
             LiquidVoiceOrb(
                 state = Island.talkState,
                 level = Island.talkLevel,
-                caption = Island.talkLine,
                 onTapStop = { com.windowsnotch.island.TalkActivity.toggle(ctx) },
             )
         }

@@ -1,0 +1,65 @@
+name: Android build & release
+
+# Builds Notch Island for Android on Ubuntu and publishes the APK on android-v* tags.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'android-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Build release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Package APK
+        id: pkg
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' android/app/build.gradle.kts)
+          APK_NAME="NotchIsland-android-v${VERSION}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "${APK_NAME}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "apk=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          ls -lh "${APK_NAME}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NotchIsland-android-apk
+          path: ${{ steps.pkg.outputs.apk }}
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/android-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${{ steps.pkg.outputs.version }}"
+          APK="${{ steps.pkg.outputs.apk }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --title "Notch Island for Android ${VERSION}" \
+              --notes "### What's New in Notch Island for Android ${VERSION}
+- **Orb-Only Live Chat**: Hides the top notch pill while live AI voice chat is active so only the floating orb is visible.
+- **No AI Caption Box**: Removed the dark caption box underneath the orb for a clean, distraction-free voice experience.
+- **New Aurora Gradient Design**: Upgraded the orb with a rotating luminous aurora mesh gradient, four swirling plasma color clouds, dual-layer glowing voice-wave ribbons, smooth Speaking/Listening color transitions, and a rotating iridescent Fresnel rim." \
+              --latest=false
+          fi
