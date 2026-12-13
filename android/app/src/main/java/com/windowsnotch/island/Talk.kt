@@ -380,6 +380,21 @@ class TalkService : Service() {
 
     fun send(o: JSONObject) { ws?.send(o.toString()) }
 
+    /** Sends a single JPEG camera frame to Gemini Live so it can see and explain what is in front of the user. */
+    fun sendImage(jpeg: ByteArray) {
+        send(
+            JSONObject().put(
+                "realtimeInput",
+                JSONObject().put(
+                    "video",
+                    JSONObject()
+                        .put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP))
+                        .put("mimeType", "image/jpeg"),
+                ),
+            ),
+        )
+    }
+
     private fun handle(o: JSONObject, resuming: Boolean) {
         if (o.has("setupComplete")) {
             lastActivity = SystemClock.elapsedRealtime()
@@ -568,6 +583,7 @@ class TalkService : Service() {
             "When the user is about to type and asks you to write something, call type_text right away (leave target empty to write into the active field; use append=true if they say add/continue; use submit=true if they say send/search). " +
             "When tapping something you haven't seen yet, call read_screen first if needed. " +
             "You can also call people now (call_contact) or schedule a call for a specific time (schedule_call, e.g. 'at 5pm call my mother'), and list or cancel scheduled calls. " +
+            "You can also do a live visual search by switching on the phone's camera (look_with_camera) whenever the user asks 'what is this?', 'look at this', 'identify this', 'read this', or wants you to see something in front of them — call look_with_camera right away and clearly explain what you see. " +
             "When the user asks, call the tool straight away, then say in a few words what you did. " +
             "When the user wants to stop talking (goodbye, stop, stop listening, switch off, turn off, that's all), call end_chat right away and say a one-line goodbye; never keep the chat going after that. " +
             "You chat with people for the user (WhatsApp, Instagram, Telegram…): 'tell Mama I'm on my way', 'reply to Ana: see you at 8', 'what did Bro say?'. " +
@@ -646,6 +662,8 @@ class TalkService : Service() {
             "every_minutes" to JSONObject().put("type", "INTEGER").put("description", "Minutes of phone use between breaks (30-240)"),
             "break_minutes" to JSONObject().put("type", "INTEGER").put("description", "Length of each break (1-30)")))
         .put(fn("forget_memory", "Forget the earlier conversations the notch remembers. Only when the user asks."))
+        .put(obj("look_with_camera", "Switch on the phone's camera, take a live photo of what's in front of the user, and look at it so you can identify and explain what it is. Use whenever the user asks 'what is this?', 'look at this', 'identify this', 'read this label', 'can you see this?', or wants you to look through the camera.",
+            "camera" to JSONObject().put("type", "STRING").put("enum", JSONArray().put("back").put("front")).put("description", "Which camera to use: 'back' (default, what's in front of the user) or 'front' (selfie camera)")))
         .put(fn("end_chat", "End this voice chat and stop listening. Call it as soon as the user says goodbye, 'stop', 'stop listening', 'switch off', 'turn off', 'that's all' or similar; say a very short goodbye. It stays off until they start it again."))
         .also { arr ->
             PhoneControl.tools().forEach { arr.put(it) }
@@ -655,8 +673,11 @@ class TalkService : Service() {
         }
 
     private fun runTools(calls: JSONArray) {
-        val hasScreenTool = (0 until calls.length()).any { ScreenAgent.handles(calls.getJSONObject(it).optString("name")) }
-        if (!hasScreenTool) {
+        val needsBg = (0 until calls.length()).any {
+            val n = calls.getJSONObject(it).optString("name")
+            ScreenAgent.handles(n) || n == "look_with_camera"
+        }
+        if (!needsBg) {
             main.post {
                 val out = JSONArray()
                 for (i in 0 until calls.length()) {
@@ -670,23 +691,37 @@ class TalkService : Service() {
             }
             return
         }
-        thread(name = "talk-screen") {
+        thread(name = "talk-bg") {
             val out = JSONArray()
             for (i in 0 until calls.length()) {
                 val c = calls.getJSONObject(i)
                 val name = c.optString("name"); val args = c.optJSONObject("args") ?: JSONObject()
-                val result = if (ScreenAgent.handles(name)) {
-                    runCatching { ScreenAgent.act(this, name, args) ?: "Unknown action." }
-                        .getOrElse { "That didn't work: ${it.message}" }
-                } else {
-                    var r = "That didn't work."
-                    val latch = java.util.concurrent.CountDownLatch(1)
-                    main.post {
-                        r = runCatching { act(name, args) }.getOrElse { "That didn't work: ${it.message}" }
-                        latch.countDown()
+                val result = when {
+                    name == "look_with_camera" -> {
+                        val front = args.optString("camera").equals("front", true)
+                        val cap = CameraEye.capture(this, front)
+                        if (cap.jpeg != null) {
+                            sendImage(cap.jpeg)
+                            Island.react(EyeMood.Happy, 1000)
+                            "Switched on the ${if (front) "front" else "back"} camera and sent you a live photo of what's in front of the user. Look closely at the image and explain clearly what it is."
+                        } else {
+                            cap.error ?: "Couldn't capture a photo from the camera."
+                        }
                     }
-                    latch.await(15, TimeUnit.SECONDS)
-                    r
+                    ScreenAgent.handles(name) -> {
+                        runCatching { ScreenAgent.act(this, name, args) ?: "Unknown action." }
+                            .getOrElse { "That didn't work: ${it.message}" }
+                    }
+                    else -> {
+                        var r = "That didn't work."
+                        val latch = java.util.concurrent.CountDownLatch(1)
+                        main.post {
+                            r = runCatching { act(name, args) }.getOrElse { "That didn't work: ${it.message}" }
+                            latch.countDown()
+                        }
+                        latch.await(15, TimeUnit.SECONDS)
+                        r
+                    }
                 }
                 out.put(JSONObject().put("id", c.opt("id")).put("name", name).put("response", JSONObject().put("result", result)))
             }

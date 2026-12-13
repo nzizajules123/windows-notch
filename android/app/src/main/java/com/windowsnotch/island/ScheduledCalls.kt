@@ -212,6 +212,44 @@ object ScheduledCalls {
         }
     }
 
+    // ------------------------------------------------------------------ time parsing
+    private fun parseTimeMillis(rawTime: String, inMinutes: Int): Long? {
+        if (inMinutes > 0) return System.currentTimeMillis() + inMinutes * 60_000L
+        val t = rawTime.trim().lowercase(Locale.getDefault())
+        if (t.isEmpty()) return null
+        // Supports "17:30", "5:30", "17:30:00", "5:30 pm", "5pm", "5 am"
+        val m = Regex("^(\\d{1,2})(?::(\\d{2}))?(?::\\d{2})?\\s*(am|pm)?$").find(t) ?: return null
+        var h = m.groupValues[1].toIntOrNull() ?: return null
+        val min = m.groupValues[2].toIntOrNull() ?: 0
+        val ampm = m.groupValues[3]
+        if (ampm == "pm" && h in 1..11) h += 12
+        else if (ampm == "am" && h == 12) h = 0
+        if (h !in 0..23 || min !in 0..59) return null
+        return Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, h)
+            set(Calendar.MINUTE, min)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+        }.timeInMillis
+    }
+
+    // ------------------------------------------------------------------ PC-triggered calls
+    fun callFromPc(ctx: Context, who: String, phone: String): String =
+        act(ctx, "call_contact", JSONObject().put("who", who).put("phone", phone))
+            ?: "Couldn't place the call."
+
+    fun scheduleFromPc(ctx: Context, who: String, phone: String, atTime: String, inMinutes: Int): String =
+        act(
+            ctx,
+            "schedule_call",
+            JSONObject()
+                .put("who", who)
+                .put("phone", phone)
+                .put("at_time", atTime)
+                .put("in_minutes", inMinutes),
+        ) ?: "Couldn't schedule the call."
+
     // ------------------------------------------------------------------ tool execution
     fun act(ctx: Context, name: String, a: JSONObject): String? {
         val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -234,20 +272,8 @@ object ScheduledCalls {
                 val phone = a.optString("phone").trim()
                 val resolved = resolveNumber(ctx, who, phone)
                     ?: return "I don't have a phone number for \"$who\" yet. Ask the user for their phone number so I can schedule the call."
-                val at: Long? = when {
-                    a.optInt("in_minutes", 0) > 0 -> System.currentTimeMillis() + a.optInt("in_minutes") * 60_000L
-                    Regex("^(\\d{1,2}):(\\d{2})$").find(a.optString("at_time").trim()) != null -> {
-                        val m = Regex("^(\\d{1,2}):(\\d{2})$").find(a.optString("at_time").trim())!!
-                        Calendar.getInstance().apply {
-                            set(Calendar.HOUR_OF_DAY, m.groupValues[1].toInt().coerceIn(0, 23))
-                            set(Calendar.MINUTE, m.groupValues[2].toInt().coerceIn(0, 59))
-                            set(Calendar.SECOND, 0)
-                            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
-                        }.timeInMillis
-                    }
-                    else -> null
-                }
-                if (at == null) return "I need a time (like 17:30) or a number of minutes from now."
+                val at = parseTimeMillis(a.optString("at_time"), a.optInt("in_minutes", 0))
+                    ?: return "I need a time (like 17:30 or 5:30 PM) or a number of minutes from now."
                 val list = load(ctx)
                 list.add(Entry(UUID.randomUUID().toString(), resolved.first, resolved.second, at, fired = false))
                 save(ctx, list)

@@ -243,6 +243,12 @@ object PcLink {
                 answer(ChatAI.deliverFromPc(c, o.optString("who"), o.optString("nickname"), o.optString("text"), o.optString("app"),
                     o.optString("instagram").ifBlank { null }, o.optString("phone").ifBlank { null }))
             }
+            "call_phone" -> main.post {
+                answer(ScheduledCalls.callFromPc(c, o.optString("who"), o.optString("phone")))
+            }
+            "schedule_call" -> main.post {
+                answer(ScheduledCalls.scheduleFromPc(c, o.optString("who"), o.optString("phone"), o.optString("at_time"), o.optInt("in_minutes", 0)))
+            }
         }
     }
 

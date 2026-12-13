@@ -17,6 +17,9 @@
     <!-- optional: lets the AI call saved contacts directly and look up phone numbers by name -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- live camera search: lets the AI look through the camera when you ask "what is this?" -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- live talk: "open WhatsApp" needs to see the apps on the home screen, and the phone's voice engine -->
     <queries>
@@ -96,6 +99,13 @@
             android:foregroundServiceType="microphone" />
         <activity
             android:name=".TalkActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name=".CameraSnapActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"

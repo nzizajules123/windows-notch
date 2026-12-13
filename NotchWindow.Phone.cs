@@ -132,6 +132,10 @@ public partial class NotchWindow
         new { name = "phone_status", description = "The linked phone's battery, whether it's charging, and whether it's connected." },
         new { name = "send_to_phone", description = "Send something to the user's linked phone: a link (opens there), a piece of text (copied there), or a file from the PC (saved in Downloads/Notch on the phone; find it first with find_files if needed).",
               parameters = Obj(new { url = Str("A web link to open on the phone"), text = Str("Text to put on the phone's clipboard"), path = Str("Full path of a file on the PC to send") }) },
+        new { name = "call_on_phone", description = "Call someone right now using the user's connected Android phone (Notch Island). Use whenever the user says 'call Mom', 'call John', 'call +250...', etc.",
+              parameters = Obj(new { who = Str("Contact name, nickname, or phone number to call"), phone = Str("Optional phone number if the user gave it directly") }, "who") },
+        new { name = "schedule_phone_call", description = "Schedule a phone call on the user's connected Android phone for a specific time (e.g. 'call Mom at 5pm', 'call John in 20 minutes').",
+              parameters = Obj(new { who = Str("Contact name, nickname, or phone number to call"), at_time = Str("Time to call, e.g. '17:30' or '5:30 PM'"), in_minutes = Int("Or: how many minutes from now"), phone = Str("Optional phone number if the user gave it directly") }, "who") },
         new { name = "pair_phone", description = "Open the window to link the user's Android phone (Notch Island app) with this PC, or to see the link's status / unpair it." },
     };
 
@@ -172,6 +176,33 @@ public partial class NotchWindow
                 }
                 if (text.Length > 0) return (await Phone.SendTextAsync(text) ? "Put it on the phone's clipboard." : "Couldn't reach the phone.", false);
                 return ("Nothing to send.", false);
+            }
+            case "call_on_phone":
+            {
+                if (!Phone.Connected)
+                    return (Phone.Paired ? "Your phone isn't connected right now (make sure it's on the same Wi-Fi with Notch Island running), so I can't place the call." : "No Android phone is linked yet — use pair_phone to connect Notch Island on your phone.", false);
+                var who = Arg(args, "who");
+                var phone = Arg(args, "phone");
+                var saved = _contacts.Find(who);
+                var sendWho = saved != null && !string.IsNullOrWhiteSpace(saved.Name) ? saved.Name : who;
+                var sendPhone = phone.Length > 0 ? phone : (saved?.Phone ?? "");
+                Say($"📞 Calling {who} on {Phone.PhoneName}…", 2800, speak: false);
+                var reply = await Phone.AskAsync("call_phone", new { who = sendWho, phone = sendPhone });
+                return (reply ?? "Your phone didn't answer — make sure Notch Island is running there.", false);
+            }
+            case "schedule_phone_call":
+            {
+                if (!Phone.Connected)
+                    return (Phone.Paired ? "Your phone isn't connected right now, so I can't schedule the call on it." : "No Android phone is linked yet — use pair_phone to connect Notch Island on your phone.", false);
+                var who = Arg(args, "who");
+                var phone = Arg(args, "phone");
+                var atTime = Arg(args, "at_time");
+                var inMin = ArgInt(args, "in_minutes", 0);
+                var saved = _contacts.Find(who);
+                var sendWho = saved != null && !string.IsNullOrWhiteSpace(saved.Name) ? saved.Name : who;
+                var sendPhone = phone.Length > 0 ? phone : (saved?.Phone ?? "");
+                var reply = await Phone.AskAsync("schedule_call", new { who = sendWho, phone = sendPhone, at_time = atTime, in_minutes = inMin });
+                return (reply ?? "Your phone didn't answer — make sure Notch Island is running there.", false);
             }
         }
         return null;

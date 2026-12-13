@@ -57,9 +57,9 @@ jobs:
           else
             printf '%s\n' \
               "### What's New in Notch Island for Android ${VERSION}" \
-              "- **Orb-Only Live Chat**: Hides the top notch pill while live AI voice chat is active so only the floating orb is visible." \
-              "- **No AI Caption Box**: Removed the dark caption box underneath the orb for a clean, distraction-free voice experience." \
-              "- **New Aurora Gradient Design**: Upgraded the orb with a rotating luminous aurora mesh gradient, four swirling plasma color clouds, dual-layer glowing voice-wave ribbons, smooth Speaking/Listening color transitions, and a rotating iridescent Fresnel rim." \
+              "- **Live Camera Search**: Ask the AI \"what is this?\" or \"look at this\" and it switches on the phone's camera, sees what's in front of you, and explains it aloud." \
+              "- **Call & Schedule Calls**: Tell the AI to call someone right away or schedule a call at an exact time (supports 24-hour, AM/PM, or minutes from now), with one-tap Camera, Phone, and Contacts permissions in setup." \
+              "- **PC-to-Phone Calling**: When linked with Windows Notch, you can tell your PC's Notch to call someone (or schedule a call) and your Android phone places the call automatically." \
               > release_notes.md
             gh release create "$TAG" "$APK" \
               --title "Notch Island for Android ${VERSION}" \

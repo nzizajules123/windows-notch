@@ -49,6 +49,20 @@ class MainActivity : ComponentActivity() {
     private var overlayOn by mutableStateOf(false)
     private var listenerOn by mutableStateOf(false)
     private var clapsOn by mutableStateOf(false)
+    private var aiPermsOn by mutableStateOf(false)
+
+    private fun hasAiPerms(): Boolean {
+        val need = arrayOf(
+            android.Manifest.permission.CAMERA,
+            android.Manifest.permission.CALL_PHONE,
+            android.Manifest.permission.READ_CONTACTS,
+        )
+        return need.all { androidx.core.content.ContextCompat.checkSelfPermission(this, it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
+    }
+
+    private val askAiPerms = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) {
+        aiPermsOn = hasAiPerms()
+    }
 
     /** Asks for the microphone (and, on Android 13+, the small "listening" notification), then starts listening. */
     private val askMic = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { res ->
@@ -102,9 +116,17 @@ class MainActivity : ComponentActivity() {
             Setup(
                 overlayOn = overlayOn,
                 listenerOn = listenerOn,
+                aiPermsOn = aiPermsOn,
                 openAccessibility = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
                 openListener = { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
                 openAppInfo = { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) },
+                askAiPerms = {
+                    askAiPerms.launch(arrayOf(
+                        android.Manifest.permission.CAMERA,
+                        android.Manifest.permission.CALL_PHONE,
+                        android.Manifest.permission.READ_CONTACTS,
+                    ))
+                },
                 lyrics = Island.lyricsEnabled,
                 setLyrics = { Island.lyricsEnabled = it; prefs.edit().putBoolean("lyrics", it).apply() },
                 setTalk = { prefs.edit().putBoolean("talk", it).apply() },
@@ -124,6 +146,7 @@ class MainActivity : ComponentActivity() {
         val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
         overlayOn = enabled.split(':').any { ComponentName.unflattenFromString(it)?.packageName == packageName }
         listenerOn = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+        aiPermsOn = hasAiPerms()
         clapsOn = getSharedPreferences("island", MODE_PRIVATE).getBoolean("claps", false) && ClapService.hasMic(this)
         ClapService.sync(this)   // (re)start listening while the app is in front: Android allows the microphone from here
     }
@@ -138,8 +161,9 @@ private val Green = Color(0xFF30D158)
 
 @Composable
 private fun Setup(
-    overlayOn: Boolean, listenerOn: Boolean,
+    overlayOn: Boolean, listenerOn: Boolean, aiPermsOn: Boolean,
     openAccessibility: () -> Unit, openListener: () -> Unit, openAppInfo: () -> Unit,
+    askAiPerms: () -> Unit,
     lyrics: Boolean, setLyrics: (Boolean) -> Unit,
     setTalk: (Boolean) -> Unit,
     claps: Boolean, setClaps: (Boolean) -> Unit,
@@ -186,6 +210,7 @@ private fun Setup(
         } else {
             Step(2, "Allow media & notifications", "Lets the island show what's playing (artwork, controls, lyrics) and pop up your notifications.", listenerOn, "Open Notification access", openListener)
         }
+        Step(3, "Allow camera, calls & contacts", "Lets the AI look through the camera ('what is this?'), place scheduled calls, and call contacts from your PC.", aiPermsOn, "Allow permissions", askAiPerms)
         PcLinkCard()
         if (Device.lite) Text(
             "Lite mode is on for this phone (${"%.1f".format(Device.ramGb)} GB of memory): lighter animations, smaller pictures, and the music player only loads when you play a song.",
