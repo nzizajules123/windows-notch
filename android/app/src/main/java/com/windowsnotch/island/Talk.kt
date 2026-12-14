@@ -347,6 +347,9 @@ class TalkService : Service() {
             override fun onMessage(webSocket: WebSocket, text: String) {
                 runCatching { handle(JSONObject(text), resuming = handle != null) }.onFailure { android.util.Log.w("talk", it) }
             }
+            override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) {
+                runCatching { handle(JSONObject(bytes.utf8()), resuming = handle != null) }.onFailure { android.util.Log.w("talk", it) }
+            }
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 // Google Search isn't allowed on this key (quota / plan): carry on without it
                 if (!stop && webSocket == ws && searchThisTime && !heardModel &&
@@ -527,6 +530,7 @@ class TalkService : Service() {
         val t = track ?: return
         lastActivity = SystemClock.elapsedRealtime()
         heardModel = true
+        if (Island.talkState != "speaking") setState("speaking", null)
         val ms = pcm.size / 2 * 1000L / OUT_RATE
         val now = SystemClock.elapsedRealtime()
         speakingUntil = max(speakingUntil, now) + ms
