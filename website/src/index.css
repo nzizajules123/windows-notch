@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: "Sora", "Segoe UI", system-ui, sans-serif;
+  }
+
+  code, pre, .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  }
+}
+
+@keyframes scanline {
+  0% { transform: translateY(-100%); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(420%); opacity: 0; }
+}
+
+@keyframes eqBar {
+  0%, 100% { height: 4px; }
+  50% { height: 16px; }
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.92); opacity: 0.7; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+
+.animate-scanline {
+  animation: scanline 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-eq-1 { animation: eqBar 0.75s ease-in-out infinite; }
+.animate-eq-2 { animation: eqBar 0.55s ease-in-out 0.1s infinite; }
+.animate-eq-3 { animation: eqBar 0.9s ease-in-out 0.2s infinite; }
+.animate-eq-4 { animation: eqBar 0.65s ease-in-out 0.05s infinite; }

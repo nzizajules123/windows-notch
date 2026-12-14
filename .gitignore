@@ -7,4 +7,6 @@ dist/
 .vs/
 .vscode/
 *.log
+node_modules/
+website/dist/
 launch-kit.md
