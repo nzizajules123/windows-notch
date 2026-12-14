@@ -86,6 +86,7 @@ object MediaHub {
         controller = null
         Island.controller = null
         Island.sysMedia = null
+        PcLink.media("", "", false)
     }
 
     private fun push() {
@@ -119,6 +120,7 @@ object MediaHub {
             speed = ps?.playbackSpeed?.takeIf { it > 0f } ?: 1f,
             playing = ps?.state == PlaybackState.STATE_PLAYING,
         )
+        PcLink.media(title, artist, ps?.state == PlaybackState.STATE_PLAYING)
         loadLyrics(title, artist, md.getLong(MediaMetadata.METADATA_KEY_DURATION), pkg)
     }
 
@@ -168,14 +170,31 @@ object Notifs {
     private val main = Handler(Looper.getMainLooper())
     private val recent = ArrayDeque<String>()
 
+    private val OTP_KEYWORD = Regex("(?i)\\b(otp|code|verification|verify|passcode|pin|confirm|security|login|sign[- ]?in|2fa|auth)\\b")
+    private val OTP_DIGITS = Regex("\\b(\\d{4,8})\\b")
+
     /** Handles one posted notification. ongoing = it's a persistent one (music, downloads…). */
     fun handle(ctx: Context, pkg: String, n: Notification, ongoing: Boolean) {
-        if (pkg == ctx.packageName || ongoing) return
+        if (pkg == ctx.packageName) return
+        val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        val text = (n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
+
+        // Live call detection (incoming / active calls are often ongoing notifications)
+        if (n.category == Notification.CATEGORY_CALL) {
+            val low = "$title $text".lowercase()
+            val state = when {
+                low.contains("incoming") || low.contains("ringing") || low.contains("calling") -> "ringing"
+                else -> "active"
+            }
+            val caller = title.ifBlank { text.ifBlank { "Unknown caller" } }
+            PcLink.callState(state, caller, "")
+            return
+        }
+
+        if (ongoing) return
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         if (n.category == Notification.CATEGORY_TRANSPORT || n.category == Notification.CATEGORY_PROGRESS) return
         if (n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION)) return
-        val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val text = (n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
         if (title.isBlank() && text.isBlank()) return
         // the accessibility service and the listener can both see the same notification: show it once
         val sig = "$pkg|$title|$text"
@@ -186,6 +205,14 @@ object Notifs {
         }
         val pm = ctx.packageManager
         val app = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+
+        // Automatic OTP verification code detection → instant clipboard popup on Windows Notch
+        val combined = "$title $text"
+        if (OTP_KEYWORD.containsMatchIn(combined)) {
+            OTP_DIGITS.find(combined)?.groupValues?.getOrNull(1)?.let { code ->
+                PcLink.otp(code, app, text)
+            }
+        }
         val iconSize = if (Device.lite) 64 else 96
         val icon = runCatching { pm.getApplicationIcon(pkg).toBitmap(iconSize, iconSize).asImageBitmap() }.getOrNull()
 
@@ -289,5 +316,11 @@ class NotifListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val n = sbn.notification ?: return
         Notifs.handle(this, sbn.packageName, n, sbn.isOngoing)
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        if (sbn.notification?.category == Notification.CATEGORY_CALL) {
+            PcLink.callState("ended", "", "")
+        }
     }
 }

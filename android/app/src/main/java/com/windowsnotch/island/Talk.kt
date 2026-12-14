@@ -662,6 +662,8 @@ class TalkService : Service() {
             "every_minutes" to JSONObject().put("type", "INTEGER").put("description", "Minutes of phone use between breaks (30-240)"),
             "break_minutes" to JSONObject().put("type", "INTEGER").put("description", "Length of each break (1-30)")))
         .put(fn("forget_memory", "Forget the earlier conversations the notch remembers. Only when the user asks."))
+        .put(obj("continue_on_pc", "Handoff: open a link, YouTube video, or active content straight on the user's linked Windows PC ('open this on my PC', 'continue on my PC').",
+            "url" to str("The URL to open on the Windows PC (leave empty to send the latest link from clipboard)")))
         .put(obj("look_with_camera", "Switch on the phone's camera, take a live photo of what's in front of the user, and look at it so you can identify and explain what it is. Use whenever the user asks 'what is this?', 'look at this', 'identify this', 'read this label', 'can you see this?', or wants you to look through the camera.",
             "camera" to JSONObject().put("type", "STRING").put("enum", JSONArray().put("back").put("front")).put("description", "Which camera to use: 'back' (default, what's in front of the user) or 'front' (selfie camera)")))
         .put(fn("end_chat", "End this voice chat and stop listening. Call it as soon as the user says goodbye, 'stop', 'stop listening', 'switch off', 'turn off', 'that's all' or similar; say a very short goodbye. It stays off until they start it again."))
@@ -736,6 +738,22 @@ class TalkService : Service() {
         val starter: Context = island ?: this
         fun open(i: Intent) = starter.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         return when (name) {
+            "continue_on_pc" -> {
+                if (!PcLink.connected) "Your Windows PC isn't connected right now."
+                else {
+                    var url = a.optString("url").trim()
+                    if (url.isEmpty()) {
+                        val cm = getSystemService(android.content.ClipboardManager::class.java)
+                        val clip = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
+                        if (clip.startsWith("http://") || clip.startsWith("https://")) url = clip
+                    }
+                    if (url.isEmpty()) "Tell me which link to open on your PC, or copy it first."
+                    else {
+                        if (!url.startsWith("http://") && !url.startsWith("https://")) url = "https://$url"
+                        if (PcLink.handoff(url)) "Opened it on your Windows PC." else "Couldn't reach your PC."
+                    }
+                }
+            }
             "open_app" -> {
                 val want = a.optString("name").lowercase().replace(Regex("\\b(the|app)\\b"), " ").trim().replace(Regex("\\s+"), " ")
                 val pm = packageManager

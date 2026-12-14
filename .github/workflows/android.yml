@@ -57,9 +57,11 @@ jobs:
           else
             printf '%s\n' \
               "### What's New in Notch Island for Android ${VERSION}" \
-              "- **Live Camera Search**: Ask the AI \"what is this?\" or \"look at this\" and it switches on the phone's camera, sees what's in front of you, and explains it aloud." \
-              "- **Call & Schedule Calls**: Tell the AI to call someone right away or schedule a call at an exact time (supports 24-hour, AM/PM, or minutes from now), with one-tap Camera, Phone, and Contacts permissions in setup." \
-              "- **PC-to-Phone Calling**: When linked with Windows Notch, you can tell your PC's Notch to call someone (or schedule a call) and your Android phone places the call automatically." \
+              "- **Bluetooth PC Link (No Wi-Fi Needed)**: Connect Android Notch to Windows Notch directly over Bluetooth RFCOMM whenever Wi-Fi isn't available — all features work over both Wi-Fi and Bluetooth." \
+              "- **Universal Live Clipboard & OTP Auto-Sync**: Copy text or links on Android or Windows and paste instantly on the other device; incoming OTP verification codes auto-copy to your PC clipboard with a Notch popup." \
+              "- **Wireless Phone Camera Scanner for PC**: Tell Windows Notch to scan a document or take a photo with your phone — Android captures it and drops it straight onto your Windows Shelf." \
+              "- **Live Call Controls from PC**: Incoming and active calls mirror to Windows Notch with Answer, Decline, Silence, and SMS reply support plus a live call timer." \
+              "- **Handoff & Remote Phone Media**: Bounce links between phone and PC ('continue on my PC/phone') and control phone media playback remotely from Windows Notch." \
               > release_notes.md
             gh release create "$TAG" "$APK" \
               --title "Notch Island for Android ${VERSION}" \

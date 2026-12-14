@@ -52,11 +52,13 @@ class MainActivity : ComponentActivity() {
     private var aiPermsOn by mutableStateOf(false)
 
     private fun hasAiPerms(): Boolean {
-        val need = arrayOf(
+        val need = mutableListOf(
             android.Manifest.permission.CAMERA,
             android.Manifest.permission.CALL_PHONE,
             android.Manifest.permission.READ_CONTACTS,
+            android.Manifest.permission.ANSWER_PHONE_CALLS,
         )
+        if (android.os.Build.VERSION.SDK_INT >= 31) need += android.Manifest.permission.BLUETOOTH_CONNECT
         return need.all { androidx.core.content.ContextCompat.checkSelfPermission(this, it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
     }
 
@@ -121,11 +123,14 @@ class MainActivity : ComponentActivity() {
                 openListener = { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
                 openAppInfo = { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) },
                 askAiPerms = {
-                    askAiPerms.launch(arrayOf(
+                    val perms = mutableListOf(
                         android.Manifest.permission.CAMERA,
                         android.Manifest.permission.CALL_PHONE,
                         android.Manifest.permission.READ_CONTACTS,
-                    ))
+                        android.Manifest.permission.ANSWER_PHONE_CALLS,
+                    )
+                    if (android.os.Build.VERSION.SDK_INT >= 31) perms += android.Manifest.permission.BLUETOOTH_CONNECT
+                    askAiPerms.launch(perms.toTypedArray())
                 },
                 lyrics = Island.lyricsEnabled,
                 setLyrics = { Island.lyricsEnabled = it; prefs.edit().putBoolean("lyrics", it).apply() },
@@ -340,24 +345,24 @@ private fun PcLinkCard() {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("💻  Link with your PC", color = Fg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            if (paired) Text(when (PcLink.state) { "connected" -> "Connected"; "connecting" -> "Looking…"; else -> "Paired" },
+            if (paired) Text(when (PcLink.state) { "connected" -> if (PcLink.transport.isNotEmpty()) "Connected · ${PcLink.transport}" else "Connected"; "connecting" -> "Looking…"; else -> "Paired" },
                 color = if (PcLink.state == "connected") Green else Dim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
         if (paired) {
             Text("Linked with ${PcLink.pcName.ifBlank { "your PC" }}. Your battery and notifications show on the PC; it can ring this phone, " +
-                "send you links and files, and send chat messages through the phone. Share anything → \"Send to PC\".", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                "send you links and files, sync clipboard & OTPs, scan with your camera, and place/control calls.", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             Btn("Unpair", primary = false) { PcLink.unpair(ctx); paired = false; found = null; chosen = null; msg = "" }
             return@Column
         }
-        Text("Windows Notch on your PC: Control → Phone shows a 6-digit code. Same Wi-Fi for both.", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        Text("Windows Notch on your PC: Control → Phone shows a 6-digit code. Works over Wi-Fi or Bluetooth (pair your PC in phone Bluetooth settings first for offline Bluetooth link).", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         val pc = chosen
         if (pc == null) {
-            Btn(if (searching) "Looking for your PC…" else "Find my PC") {
+            Btn(if (searching) "Looking for your PC…" else "Find my PC (Wi-Fi & Bluetooth)") {
                 if (searching) return@Btn
                 searching = true; msg = ""
-                kotlin.concurrent.thread { val r = PcLink.discover(); main.post { found = r; searching = false; if (r.isEmpty()) msg = "No PC found. Is the notch running on it, with Control → Phone open? You can also type its address." } }
+                kotlin.concurrent.thread { val r = PcLink.discoverAll(ctx); main.post { found = r; searching = false; if (r.isEmpty()) msg = "No PC found. Is Windows Notch running with Control → Phone open? For Bluetooth, pair your PC in Android Bluetooth settings first, or type its Wi-Fi IP below." } }
             }
-            found?.forEach { f -> Btn("${f.name}  ·  ${f.host}", primary = false) { chosen = f } }
+            found?.forEach { f -> Btn("${f.name}  ·  ${if (f.bluetooth) "Bluetooth" else "Wi-Fi (" + f.host + ")"}", primary = false) { chosen = f } }
             if (found?.isEmpty() == true) {
                 Field(manual, "PC address, e.g. 192.168.1.20") { manual = it.trim() }
                 if (manual.count { it == '.' } == 3) Btn("Use this address", primary = false) { chosen = PcLink.FoundPc(manual, manual, PcLink.PORT) }

@@ -6,6 +6,8 @@ using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Windows.Devices.Bluetooth.Rfcomm;
+using Windows.Networking.Sockets;
 
 namespace WindowsNotch.Services;
 
@@ -19,9 +21,15 @@ namespace WindowsNotch.Services;
 public sealed class PhoneLink
 {
     public const int Port = 47830, DiscoveryPort = 47831;
+    /// <summary>Custom RFCOMM SPP service UUID so Android Notch can connect over Bluetooth without Wi-Fi.</summary>
+    public static readonly Guid BluetoothServiceUuid = new("7d4b3f10-9e42-4c6a-b8d1-5f92a6e3c104");
     private TcpListener? _tcp;
     private UdpClient? _udp;
     private WebSocket? _ws;
+    private RfcommServiceProvider? _btProvider;
+    private StreamSocketListener? _btListener;
+    private StreamSocket? _btSocket;
+    private StreamWriter? _btWriter;
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private readonly ConcurrentDictionary<string, TaskCompletionSource<string>> _waiting = new();
     private readonly Dictionary<string, (string name, MemoryStream data)> _incoming = new();
@@ -35,11 +43,18 @@ public sealed class PhoneLink
     public int TcpPort { get; init; } = Port;
     public int UdpPort { get; init; } = DiscoveryPort;
 
-    public bool Connected => _ws?.State == WebSocketState.Open;
+    public bool Connected => _ws?.State == WebSocketState.Open || _btWriter != null;
+    public string Transport => _ws?.State == WebSocketState.Open ? "Wi-Fi" : _btWriter != null ? "Bluetooth" : "";
     public bool Paired => !string.IsNullOrEmpty(_getToken());
     public string PhoneName { get; private set; } = "your phone";
     public int Battery { get; private set; } = -1;
     public bool Charging { get; private set; }
+    public string PhoneMediaTitle { get; private set; } = "";
+    public string PhoneMediaArtist { get; private set; } = "";
+    public bool PhoneMediaPlaying { get; private set; }
+    public string CallState { get; private set; } = "ended";
+    public string CallCaller { get; private set; } = "";
+    public string CallNumber { get; private set; } = "";
     public DateTime LastSeen { get; private set; }
     /// <summary>The code to type on the phone while the pairing window is open (null = not pairing).</summary>
     public string? PairCode { get; private set; }
@@ -52,6 +67,16 @@ public sealed class PhoneLink
     public event Action<string, byte[]>? FileReceived;
     /// <summary>A link or a piece of text shared from the phone.</summary>
     public event Action<string>? TextReceived;
+    /// <summary>Universal clipboard sync text copied on the phone.</summary>
+    public event Action<string>? ClipboardReceived;
+    /// <summary>Detected OTP code from an incoming phone SMS/notification: (code, app, text).</summary>
+    public event Action<string, string, string>? OtpReceived;
+    /// <summary>Handoff URL bounced from the phone to continue on PC: (url, title).</summary>
+    public event Action<string, string>? HandoffReceived;
+    /// <summary>Now-playing media state on the phone: (title, artist, playing).</summary>
+    public event Action<string, string, bool>? PhoneMediaChanged;
+    /// <summary>Live phone call state: (state: ringing|active|ended, caller, number).</summary>
+    public event Action<string, string, string>? CallStateChanged;
     /// <summary>A phone was just paired (its name).</summary>
     public event Action<string>? PairedWith;
 
@@ -66,9 +91,115 @@ public sealed class PhoneLink
             _ = Task.Run(AcceptLoop);
             _udp = new UdpClient(new IPEndPoint(BindAddress, UdpPort)) { EnableBroadcast = true };
             _ = Task.Run(DiscoveryLoop);
-            App.Log($"phone link: listening on port {TcpPort}");
+            _ = Task.Run(StartBluetoothAsync);
+            App.Log($"phone link: listening on port {TcpPort} (+ Bluetooth RFCOMM)");
         }
         catch (Exception ex) { App.Log("phone link: can't listen: " + ex.Message); _tcp = null; }
+    }
+
+    private async Task StartBluetoothAsync()
+    {
+        if (_btProvider != null) return;
+        try
+        {
+            var provider = await RfcommServiceProvider.CreateAsync(RfcommServiceId.FromUuid(BluetoothServiceUuid));
+            var listener = new StreamSocketListener();
+            listener.ConnectionReceived += (s, args) => { _ = Task.Run(() => HandleBluetoothClient(args.Socket)); };
+            await listener.BindServiceNameAsync(provider.ServiceId.AsString(), SocketProtectionLevel.BluetoothEncryptionAllowNullAuthentication);
+            provider.StartAdvertising(listener, true);
+            _btProvider = provider;
+            _btListener = listener;
+            App.Log("phone link: Bluetooth RFCOMM service advertising");
+        }
+        catch (Exception ex)
+        {
+            App.Log("phone link: Bluetooth unavailable: " + ex.Message);
+        }
+    }
+
+    private async Task HandleBluetoothClient(StreamSocket socket)
+    {
+        StreamWriter? writer = null;
+        try
+        {
+            using var inStream = socket.InputStream.AsStreamForRead();
+            using var outStream = socket.OutputStream.AsStreamForWrite();
+            using var reader = new StreamReader(inStream, Encoding.UTF8, false, 8192, leaveOpen: true);
+            writer = new StreamWriter(outStream, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+
+            async Task SendBt(object o)
+            {
+                await _sendLock.WaitAsync();
+                try { await writer.WriteLineAsync(JsonSerializer.Serialize(o)); }
+                finally { _sendLock.Release(); }
+            }
+
+            var first = await reader.ReadLineAsync();
+            if (string.IsNullOrWhiteSpace(first)) return;
+            using (var d = JsonDocument.Parse(first))
+            {
+                var r = d.RootElement;
+                var type = r.GetProperty("type").GetString();
+                var device = r.TryGetProperty("device", out var dv) ? dv.GetString() ?? "phone" : "phone";
+                if (type == "pair")
+                {
+                    var code = r.TryGetProperty("code", out var c) ? c.GetString() : null;
+                    if (PairCode == null || code != PairCode)
+                    {
+                        await SendBt(new { type = "error", message = "Wrong or expired code — open Link a phone on the PC and use the code shown there." });
+                        return;
+                    }
+                    var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+                    _saveToken(token, device);
+                    PairCode = null;
+                    await SendBt(new { type = "paired", token, pc = Environment.MachineName });
+                    App.Log($"phone link (BT): paired with {device}");
+                    PairedWith?.Invoke(device);
+                }
+                else if (type == "hello")
+                {
+                    var tok = r.TryGetProperty("token", out var t) ? t.GetString() : null;
+                    var mine = _getToken();
+                    if (string.IsNullOrEmpty(mine) || tok == null || !CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(tok), Encoding.ASCII.GetBytes(mine)))
+                    {
+                        await SendBt(new { type = "error", message = "Not paired with this PC any more — pair again." });
+                        return;
+                    }
+                }
+                else return;
+                PhoneName = device;
+                ReadBattery(r);
+            }
+
+            try { _btSocket?.Dispose(); } catch { }
+            _btSocket = socket;
+            _btWriter = writer;
+            LastSeen = DateTime.Now;
+            App.Log($"phone link: {PhoneName} connected over Bluetooth");
+            StateChanged?.Invoke();
+
+            while (true)
+            {
+                var line = await reader.ReadLineAsync();
+                if (line == null) break;
+                if (line.Length == 0) continue;
+                LastSeen = DateTime.Now;
+                try { Handle(line); } catch (Exception ex) { App.Log("phone link (BT): bad message: " + ex.Message); }
+            }
+        }
+        catch (Exception ex) { App.Log("phone link (BT): " + ex.Message); }
+        finally
+        {
+            if (writer != null && ReferenceEquals(_btWriter, writer))
+            {
+                _btWriter = null;
+                _btSocket = null;
+                App.Log("phone link: Bluetooth disconnected");
+                StateChanged?.Invoke();
+            }
+            try { writer?.Dispose(); } catch { }
+            try { socket.Dispose(); } catch { }
+        }
     }
 
     public void Stop()
@@ -76,7 +207,11 @@ public sealed class PhoneLink
         try { _tcp?.Stop(); } catch { }
         try { _udp?.Close(); } catch { }
         try { _ws?.Abort(); } catch { }
+        try { _btProvider?.StopAdvertising(); } catch { }
+        try { _btListener?.Dispose(); } catch { }
+        try { _btSocket?.Dispose(); } catch { }
         _tcp = null; _udp = null; _ws = null;
+        _btProvider = null; _btListener = null; _btSocket = null; _btWriter = null;
     }
 
     /// <summary>Shows a fresh code for the phone to type (valid while pairing is open).</summary>
@@ -92,7 +227,8 @@ public sealed class PhoneLink
     {
         _saveToken(null, null);
         try { _ws?.Abort(); } catch { }
-        _ws = null;
+        try { _btSocket?.Dispose(); } catch { }
+        _ws = null; _btSocket = null; _btWriter = null;
         StateChanged?.Invoke();
     }
 
@@ -253,6 +389,25 @@ public sealed class PhoneLink
                 Notification?.Invoke(S("app"), S("title"), S("text"), S("chat").Length > 0 ? S("chat") : null, r.TryGetProperty("canReply", out var cr) && cr.ValueKind == JsonValueKind.True);
                 break;
             case "text": TextReceived?.Invoke(S("text")); break;
+            case "clipboard": ClipboardReceived?.Invoke(S("text")); break;
+            case "otp": OtpReceived?.Invoke(S("code"), S("app"), S("text")); break;
+            case "handoff": HandoffReceived?.Invoke(S("url"), S("title")); break;
+            case "phone_media":
+            {
+                PhoneMediaTitle = S("title");
+                PhoneMediaArtist = S("artist");
+                PhoneMediaPlaying = r.TryGetProperty("playing", out var pl) && pl.ValueKind == JsonValueKind.True;
+                PhoneMediaChanged?.Invoke(PhoneMediaTitle, PhoneMediaArtist, PhoneMediaPlaying);
+                break;
+            }
+            case "call_state":
+            {
+                CallState = S("state");
+                CallCaller = S("caller");
+                CallNumber = S("number");
+                CallStateChanged?.Invoke(CallState, CallCaller, CallNumber);
+                break;
+            }
             case "file":
             {
                 var id = S("id");
@@ -285,8 +440,19 @@ public sealed class PhoneLink
     public async Task<bool> SendAsync(object o)
     {
         var ws = _ws;
-        if (ws?.State != WebSocketState.Open) return false;
-        try { await SendOn(ws, o); return true; } catch { return false; }
+        if (ws?.State == WebSocketState.Open)
+        {
+            try { await SendOn(ws, o); return true; } catch { return false; }
+        }
+        var bt = _btWriter;
+        if (bt != null)
+        {
+            await _sendLock.WaitAsync();
+            try { await bt.WriteLineAsync(JsonSerializer.Serialize(o)); return true; }
+            catch { return false; }
+            finally { _sendLock.Release(); }
+        }
+        return false;
     }
 
     /// <summary>Asks the phone to do something and waits for its answer (text), or null if it didn't answer.</summary>

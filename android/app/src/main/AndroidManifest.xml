@@ -17,9 +17,17 @@
     <!-- optional: lets the AI call saved contacts directly and look up phone numbers by name -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- optional: live call answer/decline/silence control from Windows Notch -->
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- live camera search: lets the AI look through the camera when you ask "what is this?" -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Bluetooth PC Link: lets the phone connect to Windows Notch without Wi-Fi -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
 
     <!-- live talk: "open WhatsApp" needs to see the apps on the home screen, and the phone's voice engine -->
     <queries>
