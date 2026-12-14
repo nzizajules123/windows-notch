@@ -526,7 +526,7 @@ object PcLink {
             "pause" -> { if (own) NotchPlayer.playPause() else tc?.pause(); "Paused playback on your phone." }
             "toggle" -> { if (own) NotchPlayer.playPause() else if (m?.playing == true) tc?.pause() else tc?.play(); "Toggled playback on your phone." }
             "next" -> { if (own) NotchPlayer.next() else tc?.skipToNext(); "Skipped to next track on your phone." }
-            "previous", "prev" -> { if (own) NotchPlayer.prev() else tc?.skipToPrevious(); "Went back to previous track on your phone." }
+            "previous", "prev" -> { if (own) NotchPlayer.previous() else tc?.skipToPrevious(); "Went back to previous track on your phone." }
             else -> "Unknown phone media command: $action"
         }
     }
