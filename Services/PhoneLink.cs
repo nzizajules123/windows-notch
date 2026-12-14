@@ -45,6 +45,8 @@ public sealed class PhoneLink
 
     public bool Connected => _ws?.State == WebSocketState.Open || _btWriter != null;
     public string Transport => _ws?.State == WebSocketState.Open ? "Wi-Fi" : _btWriter != null ? "Bluetooth" : "";
+    public bool BluetoothReady => _btProvider != null;
+    public string BluetoothStatus { get; private set; } = "Starting…";
     public bool Paired => !string.IsNullOrEmpty(_getToken());
     public string PhoneName { get; private set; } = "your phone";
     public int Battery { get; private set; } = -1;
@@ -109,10 +111,12 @@ public sealed class PhoneLink
             provider.StartAdvertising(listener, true);
             _btProvider = provider;
             _btListener = listener;
+            BluetoothStatus = "Ready";
             App.Log("phone link: Bluetooth RFCOMM service advertising");
         }
         catch (Exception ex)
         {
+            BluetoothStatus = "Off / unavailable";
             App.Log("phone link: Bluetooth unavailable: " + ex.Message);
         }
     }

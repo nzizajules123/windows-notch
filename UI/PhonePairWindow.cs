@@ -29,17 +29,19 @@ public sealed class PhonePairWindow : Window
         p.Children.Add(new TextBlock { Text = "📱  Link your phone", FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Fg });
         p.Children.Add(new TextBlock
         {
-            Text = "On your Android phone: open Notch Island → Link with your PC → Find my PC, pick this PC and type the code below. " +
-                   "The phone and this PC must be on the same Wi-Fi. If Windows asks about the firewall, allow Notch on private networks.",
+            Text = "On your Android phone: open Notch Island → Link with your PC → Find my PC (Wi-Fi & Bluetooth), pick this PC, and type the 6-digit code below.\n" +
+                   "• Wi-Fi: phone & PC on the same Wi-Fi.\n" +
+                   "• Bluetooth (no Wi-Fi needed): pair your PC in Android Bluetooth settings first, then pick it in Notch Island.",
             TextWrapping = TextWrapping.Wrap, Foreground = Dim, FontSize = 12, Margin = new Thickness(0, 6, 0, 14),
         });
         _code.FontSize = 40; _code.FontWeight = FontWeights.Bold; _code.Foreground = Fg; _code.HorizontalAlignment = HorizontalAlignment.Center;
         _code.FontFamily = new FontFamily("Consolas");
         p.Children.Add(_code);
+        var ips = string.Join(", ", PhoneLink.LocalAddresses());
         p.Children.Add(new TextBlock
         {
-            Text = $"This PC: {Environment.MachineName}  ·  {string.Join(", ", PhoneLink.LocalAddresses())}",
-            Foreground = Dim, FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 10),
+            Text = $"This PC: {Environment.MachineName}" + (ips.Length > 0 ? $"  ·  {ips}" : ""),
+            Foreground = Dim, FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 4),
         });
         _status.Foreground = Fg; _status.FontSize = 12.5; _status.TextWrapping = TextWrapping.Wrap; _status.HorizontalAlignment = HorizontalAlignment.Center;
         p.Children.Add(_status);
@@ -70,10 +72,19 @@ public sealed class PhonePairWindow : Window
 
     private void Refresh()
     {
-        _status.Text = _link.Connected
-            ? $"✓ Linked with {_link.PhoneName}" + (_link.Battery >= 0 ? $" · battery {_link.Battery}%{(_link.Charging ? " ⚡" : "")}" : "")
-            : _link.Paired ? "Paired — waiting for the phone (same Wi-Fi, Notch Island on)…" : "Waiting for your phone…";
-        _status.Foreground = _link.Connected ? new SolidColorBrush(Color.FromRgb(0x30, 0xD1, 0x58)) : Fg;
+        var bt = $"Bluetooth: {_link.BluetoothStatus}";
+        if (_link.Connected)
+        {
+            var via = string.IsNullOrEmpty(_link.Transport) ? "" : $" via {_link.Transport}";
+            var bat = _link.Battery >= 0 ? $" · battery {_link.Battery}%{(_link.Charging ? " ⚡" : "")}" : "";
+            _status.Text = $"✓ Linked with {_link.PhoneName}{via}{bat}";
+            _status.Foreground = new SolidColorBrush(Color.FromRgb(0x30, 0xD1, 0x58));
+            return;
+        }
+        _status.Text = _link.Paired
+            ? $"Paired — waiting for the phone (Wi-Fi or {bt})…"
+            : $"Waiting for your phone… ({bt})";
+        _status.Foreground = Fg;
     }
 
     private static Button Btn(string text, bool primary, Action click)
