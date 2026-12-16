@@ -747,10 +747,15 @@ private fun TextChatPanel(ctx: android.content.Context) {
         TextChat.error?.let { problem ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text2(problem, 10.5f, Color(0xFFFF9B91), Modifier.weight(1f))
-                if (problem.startsWith("Add your Gemini")) {
+                val needsSetup = problem.startsWith("Add your Gemini") || problem.startsWith("Gemini didn't accept")
+                if (needsSetup) {
                     Box(Modifier.padding(start = 6.dp).clip(RoundedCornerShape(10.dp)).background(Glass).clickable {
                         ctx.startActivity(android.content.Intent(ctx, com.windowsnotch.island.MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                     }.padding(horizontal = 9.dp, vertical = 5.dp)) { Text2("Setup", 10f, Fg) }
+                } else if (!TextChat.sending) {
+                    Box(Modifier.padding(start = 6.dp).clip(RoundedCornerShape(10.dp)).background(Glass).clickable {
+                        TextChat.retry(ctx)
+                    }.padding(horizontal = 9.dp, vertical = 5.dp)) { Text2("Retry", 10f, Fg) }
                 }
             }
         }

@@ -26,6 +26,7 @@ object TextChat {
     private val ids = AtomicLong(System.currentTimeMillis())
     private var loaded = false
     @Volatile private var model: String? = null
+    @Volatile private var modelCandidates: List<String>? = null
 
     val messages = mutableStateListOf<TextChatMessage>()
     var sending by mutableStateOf(false)
@@ -52,24 +53,35 @@ object TextChat {
         val text = draft.trim().take(4000)
         if (text.isEmpty() || sending) return
         load(context)
-        val app = context.applicationContext
+        request(context.applicationContext, text, appendUser = true)
+    }
+
+    /** Retry the last failed user turn without adding a duplicate bubble. */
+    fun retry(context: Context) {
+        if (sending || error == null) return
+        val text = messages.lastOrNull()?.takeIf { it.fromUser }?.text ?: return
+        request(context.applicationContext, text, appendUser = false)
+    }
+
+    private fun request(app: Context, text: String, appendUser: Boolean) {
+        if (text.isEmpty() || sending) return
         val key = Talk.key(app)
         if (key.isBlank()) {
             error = "Add your Gemini API key in Notch Island settings to start chatting."
             return
         }
 
-        messages.add(TextChatMessage(ids.incrementAndGet(), text, true))
-        while (messages.size > MAX_MESSAGES) messages.removeAt(0)
-        persist(app)
+        if (appendUser) {
+            messages.add(TextChatMessage(ids.incrementAndGet(), text, true))
+            while (messages.size > MAX_MESSAGES) messages.removeAt(0)
+            persist(app)
+        }
         error = null
         sending = true
 
         thread(name = "notch-text-chat") {
             val result = runCatching {
-                val selected = model ?: findModel(key).also { model = it }
-                val response = generate(key, selected, Talk.textPrompt(app), text)
-                response
+                generateWithFallback(key, Talk.textPrompt(app), text)
             }
             main.post {
                 sending = false
@@ -94,7 +106,7 @@ object TextChat {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(HISTORY_KEY, saved.toString()).apply()
     }
 
-    private fun findModel(key: String): String {
+    private fun findModels(key: String): List<String> {
         val connection = URL(MODELS_URL).openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
         connection.setRequestProperty("x-goog-api-key", key)
@@ -117,13 +129,39 @@ object TextChat {
                 "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash",
                 "gemini-3.1-flash-preview", "gemini-2.5-flash",
             )
-            return preferred.firstOrNull { it in names }
-                ?: names.firstOrNull { it.contains("flash", ignoreCase = true) }
-                ?: names.firstOrNull()
-                ?: throw IllegalStateException("No Gemini text model is available for this API key.")
+            val flash = names.filter { it.contains("flash", ignoreCase = true) }
+            val ordered = (preferred.filter { it in flash } + flash.filterNot { it in preferred }.sortedDescending()).distinct()
+            return ordered.ifEmpty {
+                names.firstOrNull()?.let(::listOf)
+                    ?: throw IllegalStateException("No Gemini text model is available for this API key.")
+            }
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun generateWithFallback(key: String, systemPrompt: String, text: String): String {
+        val available = modelCandidates ?: findModels(key).also { modelCandidates = it }
+        val attempts = (listOfNotNull(model) + available.filterNot { it == model }).take(4)
+        var overloaded = false
+        var lastError: GeminiHttpError? = null
+        for (candidate in attempts) {
+            try {
+                val answer = generate(key, candidate, systemPrompt, text)
+                model = candidate
+                return answer
+            } catch (failure: GeminiHttpError) {
+                if (!failure.isTemporaryAvailabilityError) throw failure
+                overloaded = true
+                lastError = failure
+            }
+        }
+        if (overloaded) {
+            model = null
+            modelCandidates = null // refresh the available models before the next retry
+            throw IllegalStateException("Gemini's text models are busy right now. Please try again in a minute.", lastError)
+        }
+        throw IllegalStateException("No Gemini text model is available for this API key.")
     }
 
     private fun generate(key: String, model: String, systemPrompt: String, text: String): String {
@@ -158,13 +196,17 @@ object TextChat {
         }
     }
 
-    private fun apiError(status: Int, body: String): IllegalStateException {
+    private class GeminiHttpError(val statusCode: Int, message: String) : IllegalStateException(message) {
+        val isTemporaryAvailabilityError get() = statusCode in setOf(500, 502, 503, 504)
+    }
+
+    private fun apiError(status: Int, body: String): GeminiHttpError {
         val detail = runCatching { JSONObject(body).optJSONObject("error")?.optString("message") }.getOrNull()
         val message = when (status) {
             401, 403 -> "Gemini didn't accept this API key. Check it in Notch Island settings."
             429 -> "Gemini is busy or this key reached its usage limit. Try again shortly."
             else -> detail?.takeIf { it.isNotBlank() }?.take(180) ?: "Gemini returned an error ($status). Please try again."
         }
-        return IllegalStateException(message)
+        return GeminiHttpError(status, message)
     }
 }

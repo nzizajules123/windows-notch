@@ -12,8 +12,8 @@ android {
         applicationId = "com.windowsnotch.island"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "1.16.0"
+        versionCode = 21
+        versionName = "1.16.1"
     }
 
     buildTypes {
