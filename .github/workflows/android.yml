@@ -58,6 +58,7 @@ jobs:
             printf '%s\n' \
               "### What's New in Notch Island for Android ${VERSION}" \
               "- **Text chat with Notch**: choose the keyboard icon in the island to open a softly animated text chat. Ask in writing and get a written reply without starting the microphone. It shares the Gemini key, assistant profile and conversation memory with Live Talk." \
+              "- **Preferred text model**: text chat now selects gemini-2.5-flash-lite first, with automatic fallback to other available Flash models if needed." \
               "- **Text chat model fallback**: if a Gemini text model is temporarily overloaded, Notch tries other available Flash models and gives you a Retry action if they are busy too." \
               "- **Fixed Live Voice Chat Connection & Speech**: Fixed OkHttp binary WebSocket frame handling (`ByteString`) in `TalkService` so Gemini Live `setupComplete` and spoken audio responses are received and played immediately instead of staying stuck on Connecting." \
               "- **Bluetooth PC Link (No Wi-Fi Needed)**: Connect Android Notch to Windows Notch directly over Bluetooth RFCOMM whenever Wi-Fi isn't available." \
