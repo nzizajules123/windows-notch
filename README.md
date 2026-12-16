@@ -416,6 +416,7 @@ music plays the eyes step aside for the artwork and equaliser, and the current l
   **Four claps** start or end a live chat.
 - **Talk with Notch 🎙** (Gemini Live): paste a free Gemini key from aistudio.google.com on the setup screen, then tap
   the **mic** at the end of the open island's tabs, or clap four times. Talk normally; captions run under the pill.
+  - **Text chat ✍️**: tap the keyboard icon beside the mic to write to Notch and read its reply in a softly animated panel under the island. It uses the same Gemini key, profile and conversation memory, and does not start the microphone.
   - **Things you can ask:** open apps ("open WhatsApp"), play music ("play some Afrobeats" plays in the island), pause,
     skip, "what's playing?", search the web, open a website, add a to-do with a reminder, go to the home screen, or lock
     the phone.

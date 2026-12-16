@@ -26,6 +26,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,6 +87,7 @@ import com.windowsnotch.island.Geo
 import com.windowsnotch.island.Island
 import com.windowsnotch.island.IslandEvent
 import com.windowsnotch.island.MediaInfo
+import com.windowsnotch.island.TextChat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -616,20 +620,21 @@ private fun ChargeCard(c: IslandEvent.Charge, pillH: Float) {
 @Composable
 private fun Expanded(pillH: Float, media: MediaInfo?, accent: Color, tab: Int, setTab: (Int) -> Unit, close: () -> Unit, touched: () -> Unit) {
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { while (true) { now = SystemClock.elapsedRealtime(); delay(200) } }
 
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = (pillH + 2).dp, bottom = 14.dp)) {
         // Media · Chats · Search · Alerts · To-do
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TabPill(Ico.Music, "Media", tab == 0) { setTab(0) }
-            TabPill(Ico.Chat, "Chats", tab == 1, badge = Island.chats.any { it.unread > 0 }) { setTab(1) }
-            TabPill(Ico.Search, "Search", tab == 2) { setTab(2) }
-            TabPill(Ico.Bell, "Alerts", tab == 3, badge = Island.unseenAlerts, badgeColor = Color(0xFFFF453A)) { setTab(3) }
-            TabPill(Ico.Todo, "To-do", tab == 4, badge = com.windowsnotch.island.Todo.items.any { it.overdue() || (it.due != null && !it.done && it.due!! - System.currentTimeMillis() < 3600_000) },
-                badgeColor = Color(0xFFFFB020)) { setTab(4) }
-            Spacer(Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TabPill(Ico.Music, "Media", tab == 0) { setTab(0) }
+                TabPill(Ico.Chat, "Chats", tab == 1, badge = Island.chats.any { it.unread > 0 }) { setTab(1) }
+                TabPill(Ico.Search, "Search", tab == 2) { setTab(2) }
+                TabPill(Ico.Bell, "Alerts", tab == 3, badge = Island.unseenAlerts, badgeColor = Color(0xFFFF453A)) { setTab(3) }
+                TabPill(Ico.Todo, "To-do", tab == 4, badge = com.windowsnotch.island.Todo.items.any { it.overdue() || (it.due != null && !it.done && it.due!! - System.currentTimeMillis() < 3600_000) },
+                    badgeColor = Color(0xFFFFB020)) { setTab(4) }
+            }
             // talk with Notch (Gemini Live)
-            val ctx = androidx.compose.ui.platform.LocalContext.current
             val live = Island.talking
             Box(
                 Modifier.size(30.dp).clip(CircleShape)
@@ -638,6 +643,14 @@ private fun Expanded(pillH: Float, media: MediaInfo?, accent: Color, tab: Int, s
                     .clickable { com.windowsnotch.island.TalkActivity.toggle(ctx); close() },
                 contentAlignment = Alignment.Center,
             ) { Icon(if (live) Ico.Close else Ico.Mic, if (live) Color(0xFFFF453A) else Fg, 15f) }
+            Spacer(Modifier.width(4.dp))
+            Box(
+                Modifier.size(30.dp).clip(CircleShape)
+                    .background(if (tab == 5) Color(0x3330D158) else Glass)
+                    .border(1.dp, if (tab == 5) Color(0x6630D158) else GlassStroke, CircleShape)
+                    .clickable { setTab(5) },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Ico.Edit, if (tab == 5) Green else Fg, 15f) }
         }
         AnimatedContent(tab, transitionSpec = { (fadeIn(tween(220)) + scaleIn(initialScale = 0.97f)) togetherWith fadeOut(tween(120)) }, label = "tab") { t ->
             when (t) {
@@ -645,10 +658,129 @@ private fun Expanded(pillH: Float, media: MediaInfo?, accent: Color, tab: Int, s
                 2 -> SearchPanel(touched) { setTab(0) }
                 3 -> AlertsPanel(touched, close)
                 4 -> TodoPanel(touched)
+                5 -> TextChatPanel(ctx)
                 else -> AnimatedContent(media == null, transitionSpec = { (fadeIn(tween(250)) + scaleIn(initialScale = 0.96f)) togetherWith fadeOut(tween(150)) }, label = "exp") { idle ->
                     if (idle) IdlePanel() else media?.let { MediaPanel(it, accent, now, touched) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TextChatPanel(ctx: android.content.Context) {
+    var draft by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val messages = TextChat.messages
+
+    LaunchedEffect(Unit) { TextChat.load(ctx) }
+    LaunchedEffect(Island.typing) {
+        if (Island.typing) {
+            delay(120)
+            runCatching { focus.requestFocus() }
+            keyboard?.show()
+        } else {
+            focusManager.clearFocus()
+            keyboard?.hide()
+        }
+    }
+    LaunchedEffect(messages.size, TextChat.sending) {
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    }
+
+    val send = {
+        val text = draft.trim()
+        if (text.isNotEmpty() && !TextChat.sending) {
+            TextChat.send(ctx, text)
+            draft = ""
+            Island.typing = false
+        }
+    }
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text2("Text with Notch", 15f, Fg, weight = FontWeight.SemiBold)
+                Text2("Private chat · no microphone", 10f, FgFaint)
+            }
+            Text2("Text only", 10f, Color(0xFF9F8AFF))
+        }
+        if (messages.isEmpty()) {
+            Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Icon(Ico.Edit, Color(0xFF8A78FF), 25f)
+                Spacer(Modifier.height(8.dp))
+                Text2("Ask anything. Notch will reply here.", 12f, FgDim, align = TextAlign.Center)
+            }
+        } else {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth(),
+                state = listState,
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                items(messages, key = { it.id }) { message ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.fromUser) Arrangement.End else Arrangement.Start) {
+                        Column(
+                            Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(16.dp))
+                                .background(if (message.fromUser) Brush.linearGradient(listOf(Color(0xFF4569DD), Color(0xFF7852D5))) else Brush.horizontalGradient(listOf(Color(0xFF292930), Color(0xFF222228))))
+                                .border(1.dp, if (message.fromUser) Color(0x337A9CFF) else GlassStroke, RoundedCornerShape(16.dp))
+                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                        ) {
+                            androidx.compose.material3.Text(
+                                message.text,
+                                color = Fg,
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp,
+                            )
+                        }
+                    }
+                }
+                if (TextChat.sending) {
+                    item(key = "thinking") {
+                        Text2("Notch is thinking…", 11f, FgFaint, Modifier.padding(start = 8.dp, top = 2.dp))
+                    }
+                }
+            }
+        }
+        TextChat.error?.let { problem ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text2(problem, 10.5f, Color(0xFFFF9B91), Modifier.weight(1f))
+                if (problem.startsWith("Add your Gemini")) {
+                    Box(Modifier.padding(start = 6.dp).clip(RoundedCornerShape(10.dp)).background(Glass).clickable {
+                        ctx.startActivity(android.content.Intent(ctx, com.windowsnotch.island.MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }.padding(horizontal = 9.dp, vertical = 5.dp)) { Text2("Setup", 10f, Fg) }
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(20.dp))
+                    .background(Color(0x1AFFFFFF)).border(1.dp, GlassStroke, RoundedCornerShape(20.dp))
+                    .clickable(enabled = !Island.typing) { Island.typing = true }
+                    .padding(horizontal = 13.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (draft.isEmpty()) Text2("Write a message…", 12f, FgFaint)
+                androidx.compose.foundation.text.BasicTextField(
+                    value = draft,
+                    onValueChange = { draft = it.take(4000) },
+                    modifier = Modifier.fillMaxWidth().then(if (Island.typing) Modifier.focusRequester(focus) else Modifier),
+                    enabled = Island.typing,
+                    singleLine = true,
+                    textStyle = TextStyle(color = Fg, fontSize = 13.sp),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Fg),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send() }, onDone = { send() }),
+                )
+            }
+            Box(
+                Modifier.padding(start = 8.dp).size(40.dp).clip(CircleShape)
+                    .background(if (draft.isNotBlank() && !TextChat.sending) Color.White else Color(0x24FFFFFF))
+                    .clickable(enabled = draft.isNotBlank() && !TextChat.sending, onClick = send),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Ico.Send, if (draft.isNotBlank() && !TextChat.sending) Color(0xFF101014) else FgFaint, 17f) }
         }
     }
 }

@@ -161,6 +161,16 @@ object Talk {
         return parts.joinToString(" ")
     }
 
+    /** Keep keyboard chat in the same voice and memory as Live Talk without opening the microphone. */
+    fun textPrompt(c: Context): String = buildString {
+        append("You are Notch, the friendly assistant inside the user's phone notch. This is a text-only conversation: answer in clear, natural text, and never claim that you performed a phone action. Be helpful and concise, but give detail when asked. ")
+        append(profilePrompt(c))
+        val notes = notesText(c).takeIf { it.isNotBlank() }
+        if (notes != null) append("\nLong-term notes about the user:\n").append(notes)
+        val history = memory(c, maxChars = 3500).takeIf { it.isNotBlank() }
+        if (history != null) append("\nRecent conversation history (for continuity):\n").append(history)
+    }
+
     fun flag(c: Context, key: String, def: Boolean) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(key, def)
     fun setFlag(c: Context, key: String, on: Boolean) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(key, on).apply()
 
